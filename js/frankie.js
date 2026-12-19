@@ -1,4 +1,4 @@
-/* Frankie · holograma de nube de puntos en 3D (WebGL): esfera amarilla de taxi con gorra de taxista. */
+/* Frankie · holograma de nube de puntos en 3D (WebGL): la Estatua de la Libertad. */
 window.MOZART_BOW = ()=>"";
 window.MOZART_WIG = ()=>"";
 window.MOZART_HOLO = ()=>`<div class="mzc"><canvas class="mzgl"></canvas><canvas class="mzorb" width="640" height="640"></canvas></div>`;
@@ -9,30 +9,44 @@ window.MZ_ORB = (function(){
   const ss=(a,b,x)=>{ x=Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x); };
   const dir=()=>{ const y=1-2*R(), r=Math.sqrt(1-y*y), a=R()*TAU; return [Math.cos(a)*r,y,Math.sin(a)*r]; };
 
-  /* ---------- geometría ---------- */
+  /* ---------- geometría: Estatua de la Libertad en nube de puntos ---------- */
   function build(){
     const P=[],S=[],C=[];
     const add=(x,y,z,kind,u,b,c)=>{ P.push(x,y,z); S.push(R(),kind,u,b); C.push(c[0],c[1],c[2]); };
-    const skin=()=>{ const q=R(); return q<.45?[1,.78,.22]:q<.75?[1,.88,.45]:q<.92?[.95,.95,.98]:[1,.6,.25]; };
-    const cap=()=>{ const q=R(); return q<.6?[.55,.6,.72]:q<.9?[.75,.8,.9]:[1,1,1]; };
-    // cabeza: cáscara difusa + interior ralo
-    for(let i=0;i<10500;i++){ const d=dir(), sh=R()<.72, r=sh?(.84+Math.pow(R(),.5)*.17):Math.cbrt(R())*.84; add(d[0]*r,d[1]*r,d[2]*r,0,0,sh?(.55+R()*.45):.3+R()*.3,skin()); }
+    const cu=()=>{ const q=R(); return q<.5?[.35,.95,.78]:q<.8?[.55,1,.88]:q<.94?[.85,1,.96]:[.2,.75,.65]; };   // cobre verde
+    const fire=()=>{ const q=R(); return q<.5?[1,.78,.25]:q<.85?[1,.9,.5]:[1,1,.85]; };
+    const g=()=>{ let u=0; for(let i=0;i<3;i++) u+=R(); return u/3-.5; };
+    const Y0=-1.28; // base
+    // túnica: cono con pliegues, de los hombros al suelo
+    for(let i=0;i<9000;i++){ const t=R(), y=.22-t*1.48, a=R()*TAU;
+      const r=(.2+.25*Math.pow(t,.8))*(1+.08*Math.sin(a*9+t*4)+.04*Math.sin(a*23))*(R()<.8?1:.85+R()*.15);
+      add(Math.cos(a)*r*1.05, y, Math.sin(a)*r*.82, 2, 0, .35+.5*Math.pow(Math.abs(Math.sin(a*9+t*4)),3)+.15*R(), cu()); }
+    // manto cruzado sobre el pecho
+    for(let i=0;i<1600;i++){ const t=R(), x=-.2+t*.42, y=.18-t*.36+g()*.05; add(x, y, -.2-.03*Math.sin(t*3), 2, 0, .6+.3*R(), cu()); }
+    // hombros y cuello
+    for(let i=0;i<1400;i++){ const a=R()*TAU, h=R(); add(Math.cos(a)*(.24-h*.14), .2+h*.14, Math.sin(a)*(.18-h*.1), 2, 0, .45+.4*R(), cu()); }
+    // cabeza
+    for(let i=0;i<2600;i++){ const d=dir(), r=.15*(.85+.15*Math.cbrt(R())); add(d[0]*r*.9, .47+d[1]*r*1.15, d[2]*r, 2, 0, .5+.5*R(), cu()); }
+    // corona: diadema + 7 rayos en abanico
+    for(let i=0;i<900;i++){ const a=-Math.PI*.95+R()*Math.PI*.9, rr=.165; add(Math.cos(a)*rr, .58+g()*.03, Math.sin(a)*rr*.95, 2, 0, .8, cu()); }
+    for(let k=0;k<7;k++){ const an=-1.05+k*.35, dx=Math.sin(an), dy=Math.cos(an);
+      for(let i=0;i<420;i++){ const t=R(), w=(1-t)*.03; add(dx*(.15+t*.32)+g()*w, .5+dy*(.15+t*.32)+g()*w, -.06+g()*w, 2, 0, .65+.35*(1-t), cu()); } }
+    // brazo derecho levantado (lado izquierdo de la pantalla)
+    for(let i=0;i<1800;i++){ const t=R(), x=-.2-t*.22, y=.26+t*.82, z=-.02+t*.02, r=.065*(1-t*.3); const a=R()*TAU;
+      add(x+Math.cos(a)*r, y+g()*.02, z+Math.sin(a)*r, 2, 0, .45+.45*R(), cu()); }
+    // antorcha: mango, copa y llama dorada
+    for(let i=0;i<500;i++){ const t=R(), a=R()*TAU, r=.035+t*.07; add(-.43+Math.cos(a)*r, 1.08+t*.12, Math.sin(a)*r, 2, 0, .7+.3*R(), [1,.85,.45]); }
+    for(let i=0;i<2200;i++){ const t=Math.pow(R(),.7), a=R()*TAU, r=(1-t)*.09*Math.sqrt(R()); add(-.43+Math.cos(a)*r, 1.21+t*.26, Math.sin(a)*r, 3, t, .7+.3*(1-t), fire()); }
+    // brazo izquierdo con la tablilla
+    for(let i=0;i<900;i++){ const t=R(), a=R()*TAU; add(.22+t*.1+Math.cos(a)*.055, .2-t*.32, -.05+Math.sin(a)*.05, 2, 0, .45+.4*R(), cu()); }
+    for(let i=0;i<1800;i++){ const u=R(), v=R(), edge=(u<.06||u>.94||v<.05||v>.95)?1:0; add(.3+u*.18+(R()-.5)*.02, -.42+v*.5, -.12-u*.08+(R()-.5)*.02, 2, 0, edge?.95:.35+.3*R(), cu()); }
+    // pedestal: base cuadrada difusa
+    for(let i=0;i<2600;i++){ const s2=R()*4|0, t=R()*2-1, h=R(); const e=.5; let x=s2<2?(s2?e:-e):t*e, z=s2<2?t*e:(s2==2?e:-e); add(x, Y0-h*.18, z*.8, 2, 0, .25+.35*(h<.08||h>.92?1:R()*.5), cu()); }
     // partículas sueltas alrededor
-    for(let i=0;i<1300;i++){ const d=dir(), r=1.08+Math.pow(R(),1.6)*.42; add(d[0]*r,d[1]*r,d[2]*r,1,0,.25+R()*.4,skin()); }
-    // gorra tipo «newsboy» de taxista: copa abombada, inclinada hacia el frente
-    let n=0; while(n<9000){ const d=dir(); if(d[1]<.28+.12*d[2]) continue;
-      const r=1.07+.1*ss(.2,1,d[1])+.05*ss(0,1,d[2])*ss(.3,.8,d[1])+R()*.04, seam=Math.pow(Math.abs(Math.sin(Math.atan2(d[2],d[0])*4)),18);
-      add(d[0]*r*1.04,d[1]*r,d[2]*r*1.04+.05,2,0,.3+.6*seam+.2*R(),cap()); n++; }
-    // botón arriba
-    for(let i=0;i<160;i++){ const d=dir(), r=.05*Math.cbrt(R()); add(d[0]*r,1.2+d[1]*r,.05+d[2]*r,2,0,1,[1,1,1]); }
-    // banda a cuadros de taxi
-    for(let i=0;i<3200;i++){ const a=R()*TAU, h=R(); const x=Math.cos(a)*1.06, z=Math.sin(a)*1.06, y=.24+.12*z/1.06*.9+h*.13;
-      const chk=((Math.floor((a/TAU)*36)+Math.floor(h*2))%2)===0; add(x,y,z,4,0,chk?1:.55,chk?[1,.86,.2]:[.12,.12,.14]); }
-    // visera al frente
-    for(let i=0;i<2600;i++){ const t=R(), a=-Math.PI/2+ (R()-.5)*2.1; const rr=1.06+t*.42;
-      add(Math.cos(a)*rr*.95, .27-t*.1+(R()-.5)*.02, -Math.sin(a)*rr, 3, t, .45+.4*(1-t), cap()); }
+    for(let i=0;i<1400;i++){ const d=dir(), r=.9+Math.pow(R(),1.6)*.5; add(d[0]*r*.8,d[1]*r*1.3,d[2]*r*.8,1,0,.2+R()*.35,cu()); }
     // destellos en órbita
-    for(let i=0;i<260;i++){ add(1.34+R()*.1,(R()-.5)*.1,0,6,R()*TAU,.5+R()*.5,R()<.5?[1,.85,.4]:[.85,.9,1]); }
+    for(let i=0;i<240;i++){ add(1.05+R()*.15,(R()-.5)*.1,0,6,R()*TAU,.5+R()*.5,R()<.5?[1,.85,.4]:[.7,1,.9]); }
+    for(let i=0;i<P.length;i++) P[i]*=1.18;
     return {P:new Float32Array(P),S:new Float32Array(S),C:new Float32Array(C),n:P.length/3};
   }
 
@@ -47,10 +61,10 @@ void main(){ float sd=aS.x, k=aS.y, u=aS.z; vec3 p=aP;
   if(k<1.5){ p*=1.+sin(T*1.6)*.02+V*(.2*n+.1*sin(T*13.+sd*50.)); }
   else if(k<5.5){ p+=normalize(aP)*V*.05*n+j*V*.035; }
   
-  if(k>2.5&&k<3.5){ p.y+=sin(T*2.+u*3.)*u*.02*(1.+V*3.); }
+  if(k>2.5&&k<3.5){ p.x+=sin(T*9.+u*7.+sd*6.)*u*.035*(1.+V*2.); p.y+=sin(T*6.+sd*20.)*u*.03; }
   float c=cos(A), s=sin(A); p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);
   float tx=.2+sin(T*.43)*.07, ct=cos(tx), st=sin(tx); p=vec3(p.x,p.y*ct-p.z*st,p.y*st+p.z*ct);
-  p.y+=sin(T*.95)*.085+.2;
+  p.y+=sin(T*.95)*.06-.12;
   float w=4.3-p.z; vec2 q=p.xy*1.72/w;
   if(abs(q.y-G.x)<.035) q.x+=G.y;
   gl_Position=vec4(q,0.,1.);
@@ -96,7 +110,7 @@ void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.08,d)*vC.a
         const c=Math.cos(ang), s=Math.sin(ang), bob=Math.sin(t*.95)*.085+.2; x.globalCompositeOperation="lighter";
         for(let i=0;i<geo.n;i+=5){ let px=geo.P[i*3], py=geo.P[i*3+1], pz=geo.P[i*3+2]; const k=geo.S[i*4+1], u=geo.S[i*4+2]; if(k>5.5) continue;
           if(k<1.5){ const e=1+sm*.15*Math.sin(t*9+i); px*=e; py*=e; pz*=e; }
-          const X=px*c+pz*s, Z=-px*s+pz*c, w=4.3-Z, dep=(Z+1.5)/3, sx=W/2+X*1.72/w*W*.8, sy=H/2-(py+bob)*1.72/w*H*.8;
+          const X=px*c+pz*s, Z=-px*s+pz*c, w=4.3-Z, dep=(Z+1.5)/3, sx=W/2+X*1.72/w*W*.8, sy=H/2-(py+bob-.15)*1.72/w*H*.8;
           x.fillStyle="rgba("+(geo.C[i*3]*255|0)+","+(geo.C[i*3+1]*255|0)+","+(geo.C[i*3+2]*255|0)+","+(geo.S[i*4+3]*(.12+dep*dep*.9)*fl).toFixed(3)+")"; x.fillRect(sx,sy,2.2,2.2); }
         x.globalCompositeOperation="source-over"; }
       if(talk&&Math.random()<sm*.4+.015) notes.push({x:W/2+(Math.random()-.5)*W*.5,y:H*.3,vy:-(.8+Math.random()*1.5),vx:(Math.random()-.5),a:1,r:(Math.random()-.5)*.6,g:glyph[Math.random()*4|0],s:22+Math.random()*18});

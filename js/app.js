@@ -247,18 +247,19 @@ function renderPlan(){
   const S=selSet(), stops=dayStops(d), dc=dayCost(d), cityHex=CITYHEX[d.city];
   let h='<div class="days" role="group" aria-label="Días">'+DAYS.map(x=>'<button type="button" class="dp" data-d="'+x.d+'" aria-pressed="'+(x.d===curDay)+'"><span>'+x.w+'</span><b>'+dNum(x.d)+'</b><div class="fl">'+(x.flags||[]).map(c=>flag(c,21,14)).join("")+'</div></button>').join("")+'</div>';
   h+='<div class="grid">';
-  if(d.stops.some(x=>x.show)){ h+='<div class="tile w2 hero marquee"><div class="mq"><img src="img/marquee.webp" alt=""><div class="mqt"><span>'+esc(d.title)+'</span></div></div><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div></div>'; } else h+='<div class="tile w2 hero"><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div><h1>'+esc(d.title)+'</h1></div>';
+  if(d.theme==="liberty"){ h+='<div class="tile w2 hero libhero"><img src="img/liberty.webp" alt=""><div class="libtx"><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span>'+d.w+' '+dLabel(d.d)+'</span></div><h1>'+esc(d.title)+'</h1></div></div>'; if(d.guide) h+='<div class="tile w2 libguide"><div class="lab">Así va la visita</div><ol>'+d.guide.map((g,i)=>'<li><span class="lgn">'+(i+1)+'</span><div><b>'+esc(g[0])+' · '+esc(g[1])+'</b><small>'+esc(g[2])+'</small></div></li>').join("")+'</ol></div>'; } else if(d.stops.some(x=>x.show)){ h+='<div class="tile w2 hero marquee"><div class="mq"><img src="img/marquee.webp" alt=""><div class="mqt"><span>'+esc(d.title)+'</span></div></div><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div></div>'; } else h+='<div class="tile w2 hero"><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div><h1>'+esc(d.title)+'</h1></div>';
+
   h+='<div class="tile w2" data-live="explore">'+exploreTile()+'</div>';
   h+=checkinTile(true);
+  h+='<div class="tile w2"><div class="who" role="group" aria-label="Ver el plan de"><span class="lab" style="margin-right:4px">Plan de</span>'+ALLK.map(k=>'<button type="button" class="wb" data-k="'+k+'" aria-pressed="'+S.has(k)+'" style="'+avBg(k)+'" aria-label="'+TRAVELERS[k].name+'" title="'+TRAVELERS[k].name+'">'+TRAVELERS[k].name[0]+'</button>').join("")+'<button type="button" class="wb all" data-k="*" aria-pressed="'+(S.size===4)+'">Todos</button></div></div>';
+  h+='<div class="tl w2">'+(stops.length?stops.map(s=>stopTile(s,d)).join(""):'<div class="tile w2"><div class="sub">Nada para esta selección este día.</div></div>')+'</div>';
+  h+=breelTile(d);
+  { const np=dayPts(d).filter(id=>P[id]).length; h+='<details class="tile w2 fold" id="mapFold"><summary><span class="lab">Mapa del día</span><span class="fsum">'+np+' parada'+(np===1?'':'s')+(dc!=null?' · ≈ '+fmtE(dc)+' por persona':'')+'</span></summary><div class="mini" id="miniMap"></div><div class="row" id="dayLinks"></div></details>'; }
   h+=wxWidget(d);
   h+='<div class="tile w2">'+countdown()+'</div>';
-  h+=breelTile(d);
+  h+='<div class="tile w2" data-live="steps">'+stepsTile()+'</div>';
   if(d.poll){ const l=leading(d.poll), ch=dayChoice(d), lab=(POLLS.find(p=>p.id===d.poll).options.find(o=>o[0]===ch)||[])[1];
     h+='<div class="tile w2"><div class="lab">Excursión a elegir</div><div class="mid">'+(l?'Va ganando: '+esc(l.label):'Propuesta: '+esc(lab))+'</div><div class="sub">'+(l?l.n+' voto'+(l.n>1?'s':''):'Todavía nadie vota')+'</div><div class="row"><a class="chip pri" href="#votar">Votar</a></div></div>'; }
-  { const np=dayPts(d).filter(id=>P[id]).length; h+='<details class="tile w2 fold" id="mapFold"><summary><span class="lab">Mapa del día</span><span class="fsum">'+np+' parada'+(np===1?'':'s')+(dc!=null?' · ≈ '+fmtE(dc)+' por persona':'')+'</span></summary><div class="mini" id="miniMap"></div><div class="row" id="dayLinks"></div></details>'; }
-  h+='<div class="tile w2"><div class="who" role="group" aria-label="Ver el plan de"><span class="lab" style="margin-right:4px">Plan de</span>'+ALLK.map(k=>'<button type="button" class="wb" data-k="'+k+'" aria-pressed="'+S.has(k)+'" style="'+avBg(k)+'" aria-label="'+TRAVELERS[k].name+'" title="'+TRAVELERS[k].name+'">'+TRAVELERS[k].name[0]+'</button>').join("")+'<button type="button" class="wb all" data-k="*" aria-pressed="'+(S.size===4)+'">Todos</button></div></div>';
-  h+=stops.length?stops.map(s=>stopTile(s,d)).join(""):'<div class="tile w2"><div class="sub">Nada para esta selección este día.</div></div>';
-  h+='<div class="tile w2" data-live="steps">'+stepsTile()+'</div>';
   h+='<div class="tile w2" id="fxTile"><div class="lab">Convertidor a pesos</div><div class="sub">Cargando…</div></div>';
   h+='<div class="tile"><div class="lab">En vivo</div><div class="row" style="flex-direction:column;align-items:stretch">'+liveLinks(d)+'</div></div>';
   h+='</div>';
@@ -283,6 +284,7 @@ function dayMap(d){
   if(pts.length>1) L.polyline(pts,{color:CITYHEX[d.city],weight:4,opacity:.9,dashArray:d.city==="reg"?null:"2 8",lineCap:"round"}).addTo(m);
   m.fitBounds(L.latLngBounds(pts).pad(.25),{maxZoom:15}); drawMe(m);
 }
+function stopColor(s){ if(s.fl) return "#4aa8ff"; if(s.show) return "#ffc629"; const food=["joes","ellens","lostacos","hotdog","katz","mustang"], sights=["moma","met","summit","liberty","battery","ellis","rockefeller","empire","fifth","timessq"]; if(food.includes(s.p)) return "#ff8a3d"; if(sights.includes(s.p)) return "#b78cff"; if(s.p==="sheraton") return "#6ef0c8"; return "#ff5ca8"; }
 function stopTile(s,d){
   const stamp=s.p&&PMAP[s.p], has=stamp&&got[s.p];
   const meta = s.fl ? (me&&SEATS[me]&&SEATS[me][s.fl]?'Tu asiento '+SEATS[me][s.fl]:FLIGHTS[s.fl].rows[1][1]) : (s.cl||(s.f&&s.f[0]?s.f[0][1]:s.desc||''));
@@ -296,8 +298,8 @@ function stopTile(s,d){
   if(s.cl) b+='<span class="price">'+esc(s.cl)+'</span>';
   if(s.f) b+='<div class="facts">'+s.f.map(([k,v])=>'<b>'+esc(k)+'</b><span>'+esc(v)+'</span>').join("")+'</div>';
   if(s.p&&NEAR[s.p]) b+='<div class="facts"><b>Transporte</b><span>'+esc(NEAR[s.p])+'</span></div>';
-  b+='<div class="row">'+(s.p?'<a class="chip" target="_blank" rel="noopener" href="'+gmGo(P[s.p][1],P[s.p][2])+'">Cómo llego desde aquí</a>':'')+(s.link?'<a class="chip pri" target="_blank" rel="noopener" href="'+esc(s.link[0])+'">'+esc(s.link[1])+'</a>':'')+(stamp?'<button type="button" class="chip" data-stamp="'+s.p+'">'+(has?'Sello atrapado':'Sello por atrapar')+'</button>':'')+'</div>';
-  return '<details class="tile w2 stop'+(s.show?' showstop':'')+'"><summary><span class="tm">'+esc(s.t)+(s.pend?'<br><span class="pend" style="font-size:11px">por confirmar</span>':'')+'</span><span class="nm">'+(s.who!=="all"?'<span class="whoS">'+(WHOK[s.who]||[]).map(k=>'<i style="'+avBg(k)+'">'+TRAVELERS[k].name[0]+'</i>').join("")+'<em>Solo '+esc(WHONAME[s.who]||'')+'</em></span>':'')+'<b>'+esc(s.name)+'</b><small>'+esc(meta)+'</small></span>'+(stamp?'<span class="seal'+(has?' got':'')+'" title="'+(has?'Sello atrapado':'Sello por atrapar')+'">'+(has?'★':'')+'</span>':'')+'</summary><div class="body">'+b+'</div></details>';
+  b+='<div class="row">'+(s.p?'<a class="chip go" target="_blank" rel="noopener" href="'+gmGo(P[s.p][1],P[s.p][2])+'">Cómo llego desde aquí</a>':'')+(s.link?'<a class="chip pri" target="_blank" rel="noopener" href="'+esc(s.link[0])+'">'+esc(s.link[1])+'</a>':'')+(stamp?'<button type="button" class="chip" data-stamp="'+s.p+'">'+(has?'Sello atrapado':'Sello por atrapar')+'</button>':'')+'</div>';
+  return '<details style="--sc:'+stopColor(s)+'" class="tile w2 stop'+(s.show?' showstop':'')+(d&&d.theme==="liberty"&&["battery","liberty","ellis"].includes(s.p)?' libstop':'')+'"><summary><span class="tm">'+esc(s.t)+(s.pend?'<br><span class="pend" style="font-size:11px">por confirmar</span>':'')+'</span><span class="nm">'+(s.who!=="all"?'<span class="whoS">'+(WHOK[s.who]||[]).map(k=>'<i style="'+avBg(k)+'">'+TRAVELERS[k].name[0]+'</i>').join("")+'<em>Solo '+esc(WHONAME[s.who]||'')+'</em></span>':'')+'<b>'+esc(s.name)+'</b><small>'+esc(meta)+'</small></span>'+(stamp?'<span class="seal'+(has?' got':'')+'" title="'+(has?'Sello atrapado':'Sello por atrapar')+'">'+(has?'★':'')+'</span>':'')+'</summary><div class="body">'+b+'</div></details>';
 }
 function liveLinks(d){ const L2=[["https://new.mta.info/","Metro de Nueva York"],["https://www.google.com/maps/@40.758,-73.9855,13z/data=!5m1!1e1","Tráfico en Manhattan"]];
   if(d.stops.some(s=>s.fl)) L2.push(["https://www.flightradar24.com/","Vuelos en vivo"]);
@@ -426,7 +428,7 @@ function exploreTile(){
   const fmtD=d=>d>1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m';
   return '<div class="xpl'+(on?' on':'')+'"><div class="xplTop"><div class="xplIco" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></div><div><div class="lab">Exploración</div><b>'+(on?'Explorando Nueva York':'Sal a cazar sellos')+'</b></div><span class="xplN">'+n+'/'+PASS.length+'</span></div>'+
     (on?'<p>'+(near?(PMAP[near.id]&&near.d<=PMAP[near.id].r?'<b>Ya estás en '+esc(P[near.id][0])+'.</b> Abre Sellos y atrápalo con la cámara.':'Sello más cercano: <b>'+esc(P[near.id][0])+'</b>, a '+fmtD(near.d)+'.'):'Buscando tu ubicación…')+' Te avisamos con una vibración cuando estés cerca.</p>'
-       :'<p>Toca el botón y la app usa tu ubicación para <b>contar tus pasos</b> y <b>avisarte cuando estés cerca de uno de los '+PASS.length+' sellos</b>. Al llegar, lo atrapas con la cámara y escuchas su historia. Tu ubicación no se guarda.</p>')+
+       :'<p>Usa tu ubicación para <b>contar tus pasos</b> y <b>avisarte cuando haya un sello cerca</b>. Al llegar, lo atrapas con la cámara. Tu ubicación no se guarda.</p>')+
     '<div class="row"><button type="button" class="xplBtn" data-act="gps">'+(on?'<span class="live">Explorando</span> · Pausar':'Iniciar exploración')+'</button>'+(on?'<a class="chip" href="#pasaporte">Ver sellos</a>':'')+'</div></div>';
 }
 
@@ -697,13 +699,13 @@ function closeFrankie(){ mzStop(); clearTimeout(mzSubT); cancelAnimationFrame(mz
 function openFrankie(intro){ closeFrankie();
   document.body.insertAdjacentHTML("beforeend",'<div id="mozart" class="mzov" role="dialog" aria-modal="true" aria-label="Frankie, tu concierge"><div class="mztop"><div><b>Frankie</b><small>Tu concierge de Nueva York</small></div><button type="button" class="chip" id="mzX">Cerrar</button></div>'+
    '<div class="mzholo idle"><div class="mzbeam"></div>'+window.MOZART_HOLO()+'<div class="mzscan"></div><div class="mzbase"></div></div>'+
-   '<div class="mzstate" id="mzState">Toca para hablar con Frankie</div><div class="mzstage" id="mzStage"><p class="mzhint">Pregúntale lo que quieras del viaje: «¿Qué hacemos mañana?», «¿Qué tren tomo al MET?», «¿Dónde está la mejor pizza?»</p></div><div class="mzhist" id="mzHist"></div><div class="mzsub" id="mzSub" aria-live="polite"></div>'+
-   '<div class="mzbar"><button type="button" class="chip pri" id="mzGo">Hablar con Frankie</button><button type="button" class="chip mzmute" id="mzMute" hidden aria-pressed="false">Silenciar mi micrófono</button><input id="mzIn" placeholder="O escríbele aquí…" enterkeyhint="send"></div></div>');
+   '<div class="mzstate" id="mzState">Listo para platicar</div><div class="mzstage" id="mzStage"><p class="mzhint">Tócale al botón amarillo y pregúntale en voz alta, o elige una pregunta.</p></div><div class="mzhist" id="mzHist"></div><div class="mzsub" id="mzSub" aria-live="polite"></div>'+
+   '<div class="mzsug" id="mzSug">'+["¿Qué hacemos hoy?","¿Cómo llego a lo que sigue?","¿Dónde comemos cerca?","¿Qué clima va a hacer?"].map(q=>'<button type="button" class="mzq">'+q+'</button>').join("")+'</div>'+'<div class="mzbar"><button type="button" class="mzside" id="mzMute" hidden aria-pressed="false" aria-label="Silenciar mi micrófono"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M9 9v2a3 3 0 0 0 5 2.2M15 10V6a3 3 0 0 0-5.7-1.3M5.5 11a6.5 6.5 0 0 0 10.8 4.9M18.5 11c0 .9-.2 1.7-.5 2.5M12 17.5V21M8.5 21h7"/></svg><span>Silenciar</span></button><div class="mzmain"><button type="button" class="mzmic" id="mzGo" aria-label="Hablar con Frankie"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><span id="mzGoL">Toca para hablar</span></div><button type="button" class="mzside" id="mzKb" aria-label="Escribirle"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/></svg><span>Escribir</span></button></div><div class="mzinwrap" id="mzInW" hidden><input id="mzIn" placeholder="Escríbele a Frankie…" enterkeyhint="send"><button type="button" class="mzsend" id="mzSend">Enviar</button></div></div>');
   $("#mzX").addEventListener("click",closeFrankie);
   if(mzHist.length) mzShow(mzHist.length-1);
   window.__mzv=0; MZ_ORB.start(document.querySelector(".mzgl"),document.querySelector(".mzorb"),()=>window.__mzv||0,()=>document.querySelector(".mzholo.talk")?"talk":"idle");
   const holo=document.querySelector(".mzholo"), st=$("#mzState"), go=$("#mzGo"), log=$("#mzLog");
-  const start=async(text)=>{ go.disabled=true; st.textContent="Frankie prende el taxi…";
+  const start=async(text)=>{ go.disabled=true; st.textContent="Conectando con Frankie…";
     try{ if(!elLib) elLib=await import("https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.39.0/+esm");
       await navigator.mediaDevices.getUserMedia({audio:true});
       mzConv=await elLib.Conversation.startSession({agentId:MZ_AGENT, connectionType:"webrtc",
@@ -711,21 +713,25 @@ function openFrankie(intro){ closeFrankie();
         clientTools:{ mostrar_widget:({tipo,clave})=>{ mzWidget(tipo,clave); return "mostrado"; } },
         onMessage:m=>{ if(!m||!m.message) return; try{ if(m.role==="user"&&window.NUBE) NUBE.ev("mozart",String(m.message).slice(0,400)); }catch(e){} mzSub(m.message,m.role==="user"?"user":"agent"); },
         onModeChange:m=>{ holo.classList.toggle("talk",m.mode==="speaking"); holo.classList.remove("idle"); st.textContent=m.mode==="speaking"?"Frankie está hablando…":(mzMuted?"Micrófono en silencio · escríbele o actívalo":"Frankie te escucha…"); },
-        onDisconnect:()=>{ mzConv=null; mzMuted=false; if(go.isConnected){ const mb=$("#mzMute"); mb.hidden=true; mb.setAttribute("aria-pressed","false"); mb.textContent="Silenciar mi micrófono"; go.textContent="Hablar con Frankie"; holo.classList.add("idle"); holo.classList.remove("talk"); st.textContent="Toca para hablar con Frankie"; } },
+        onDisconnect:()=>{ mzConv=null; mzMuted=false; if(go.isConnected){ const mb=$("#mzMute"); mb.hidden=true; mb.setAttribute("aria-pressed","false"); mb.querySelector("span").textContent="Silenciar"; mb.classList.remove("on"); $("#mzGoL").textContent="Toca para hablar"; go.classList.remove("on"); holo.classList.add("idle"); holo.classList.remove("talk"); st.textContent="Toca para hablar con Frankie"; } },
         onError:()=>{ st.textContent="Se cayó la conexión. Intente otra vez."; } });
-      go.textContent="Terminar"; $("#mzMute").hidden=false; st.textContent="Frankie te escucha…"; if(!mzRaf) mzAnim();
+      $("#mzGoL").textContent="Toca para colgar"; go.classList.add("on"); $("#mzMute").hidden=false; st.textContent="Frankie te escucha…"; if(!mzRaf) mzAnim();
       if(text) setTimeout(()=>{ try{ mzConv&&mzConv.sendUserMessage(text); }catch(e){} },900);
     }catch(e){ mzConv=null; st.textContent=e&&e.name==="NotAllowedError"?"Permite el micrófono para hablar con Frankie.":"No se pudo conectar. Revisa tu internet."; }
     go.disabled=false; };
   go.addEventListener("click",()=>{ if(mzConv){ mzStop(); } else start(); });
-  $("#mzMute").addEventListener("click",e=>{ mzMuted=!mzMuted; try{ mzConv&&mzConv.setMicMuted(mzMuted); }catch(err){} const b=e.currentTarget; b.setAttribute("aria-pressed",mzMuted); b.textContent=mzMuted?"Activar mi micrófono":"Silenciar mi micrófono"; holo.classList.toggle("muted",mzMuted); if(!holo.classList.contains("talk")) st.textContent=mzMuted?"Micrófono en silencio · escríbele o actívalo":"Frankie te escucha…"; });
+  $("#mzMute").addEventListener("click",e=>{ mzMuted=!mzMuted; try{ mzConv&&mzConv.setMicMuted(mzMuted); }catch(err){} const b=e.currentTarget; b.setAttribute("aria-pressed",mzMuted); b.querySelector("span").textContent=mzMuted?"Activar":"Silenciar"; b.classList.toggle("on",mzMuted); holo.classList.toggle("muted",mzMuted); if(!holo.classList.contains("talk")) st.textContent=mzMuted?"Micrófono en silencio · escríbele o actívalo":"Frankie te escucha…"; });
+  const ask=q=>{ try{ window.NUBE&&NUBE.ev("mozart",q.slice(0,400)); }catch(e){} if(mzConv){ try{ mzConv.sendUserMessage(q); }catch(err){} } else start(q); };
+  document.querySelectorAll("#mzSug .mzq").forEach(b=>b.addEventListener("click",()=>ask(b.textContent)));
+  $("#mzKb").addEventListener("click",()=>{ const w=$("#mzInW"); w.hidden=!w.hidden; if(!w.hidden) $("#mzIn").focus(); });
+  $("#mzSend").addEventListener("click",()=>{ const i=$("#mzIn"), q=i.value.trim(); if(!q) return; i.value=""; ask(q); });
   $("#mzIn").addEventListener("keydown",e=>{ if(e.key!=="Enter") return; const q=e.target.value.trim(); if(!q) return; e.target.value=""; try{ window.NUBE&&NUBE.ev("mozart",q.slice(0,400)); }catch(e){} if(mzConv){ try{ mzConv.sendUserMessage(q); }catch(err){} } else start(q); });
   if(intro) start(intro);
 }
 (function(){ const b=document.getElementById("mzNav"); if(!b) return; b.addEventListener("click",()=>openFrankie());
   const cv=b.querySelector("canvas"), x=cv.getContext("2d"), W=cv.width, c=W/2, R=W*.34, P=[]; for(let i=0;i<340;i++){ const y=1-2*(i+.5)/340, r=Math.sqrt(1-y*y), th=i*2.399963; P.push([Math.cos(th)*r,y,Math.sin(th)*r,Math.random()]); }
   const t0=performance.now(); (function fr(now){ const t=(now-t0)/1000; if(!document.hidden&&!document.querySelector(".mzov")){ x.clearRect(0,0,W,W); const a=t*.5, ca=Math.cos(a), sa=Math.sin(a), br=1+Math.sin(t*1.7)*.05; x.globalCompositeOperation="lighter";
-    for(const q of P){ const X=q[0]*ca+q[2]*sa, Z=-q[0]*sa+q[2]*ca, Y=q[1]*.95-Z*.3, d=(Z+1)/2, pk=q[3]<.35; x.fillStyle=pk?"rgba(255,206,70,"+(.3+d*.7)+")":"rgba(226,228,236,"+(.2+d*.7)+")"; x.beginPath(); x.arc(c+X*R*br,c+Y*R*br,1+d*1.6,0,6.283); x.fill(); }
+    for(const q of P){ const X=q[0]*ca+q[2]*sa, Z=-q[0]*sa+q[2]*ca, Y=q[1]*.95-Z*.3, d=(Z+1)/2, pk=q[3]<.35; x.fillStyle=pk?"rgba(255,206,70,"+(.3+d*.7)+")":"rgba(110,240,200,"+(.2+d*.7)+")"; x.beginPath(); x.arc(c+X*R*br,c+Y*R*br,1+d*1.6,0,6.283); x.fill(); }
     x.globalCompositeOperation="source-over"; } requestAnimationFrame(fr); })(t0); })();
 
 /* ---------- Minueto de bienvenida (sintetizado en el navegador) ---------- */
