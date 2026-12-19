@@ -4,11 +4,11 @@
    con sesión de miembro (Miriam) y al equipo de Polar.
    La apiKey de Firebase es un identificador público; la seguridad está en las reglas. */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, get, set, update, push, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const cfg = { apiKey:"AIzaSyBJ46GKEF_mO2OCIMpLuaL5EICcTbQmBCc", authDomain:"polaradminhub.firebaseapp.com", databaseURL:"https://polaradminhub-default-rtdb.firebaseio.com", projectId:"polaradminhub", appId:"1:945654038172:web:e3320a02691b3eba5d7759" };
-const ROOT = "nyc", VER = "20261219113927";
+const ROOT = "nyc", VER = "20261219114257";
 const app = initializeApp(cfg, "nyc"), auth = getAuth(app), db = getDatabase(app);
 const R = p => ref(db, p ? ROOT+"/"+p : ROOT);
 const CONSENT_V = 1;
@@ -131,15 +131,22 @@ function pickScreen(){
   w.querySelectorAll(".nbwho").forEach(b=>b.onclick=()=>openAs(b.dataset.k));
 }
 async function openAs(k){ N.on=false; who=k; window.__NYWHO=k; LS.set("who",k);
+  // identidad anónima del teléfono para sincronizar con la nube
+  try{ const u=auth.currentUser||(await signInAnonymously(auth)).user;
+    if(u&&u.isAnonymous){ await set(R("members/"+u.uid), { who:k, anon:true, since: serverTimestamp() }); N.on=true; } }catch(e){ console.warn("nube anónima",e); }
   const bt=document.getElementById("nbBoot"); screen('<p class="nbsmall">Abriendo el viaje…</p>');
   try{ if(!window.TRIP) await openTrip(); }catch(e){ console.warn(e); screen('<h1>No se pudo abrir</h1><p>Revisa tu internet y vuelve a abrir la app.</p>'); return; }
   W().hidden=true; if(window.__app&&window.__app.enterCloud) window.__app.enterCloud(k);
+  if(N.on){ try{ for(const key of ["got","walk","brmeta"]){ const v=JSON.parse(localStorage.getItem("ny27."+key)||"null"); if(v) N.mirror(key,v); }
+      const votes=JSON.parse(localStorage.getItem("ny27.votes")||"null"); if(votes) N.mirror("votes",votes); }catch(e){}
+    listenVotes(); N.ev("abrir", { ua: navigator.userAgent.slice(0,120), standalone: !!(navigator.standalone||matchMedia("(display-mode: standalone)").matches), modo:"abierto" }); }
   if(qs.has("inv")||qs.has("quien")||qs.has("apiKey")||qs.has("oobCode")) history.replaceState(null,"",BASE+location.hash);
 }
 (async()=>{
   if(isSignInWithEmailLink(auth, location.href)){ try{ await finishLink(location.href); }catch(e){} }
-  onAuthStateChanged(auth, async user => {
-    if(user){ let k=null;
+  let booted=false;
+  onAuthStateChanged(auth, async user => { if(booted) return; booted=true;
+    if(user&&!user.isAnonymous){ let k=null;
       try{ const m=(await get(R("members/"+user.uid))).val(); k = m&&m.who; if(!k) k=await claim(user); }catch(e){ console.warn("nube",e); }
       if(k){ activate(k); return; }
       if(user.emailVerified && String(user.email||"").endsWith("@polarmultimedia.com")){ activate(LS.get("who")||"gus"); return; }
