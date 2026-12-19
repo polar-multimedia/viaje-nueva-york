@@ -13,6 +13,7 @@ const esc = s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt
 const ls = {get(k,d){try{const v=localStorage.getItem("ny27."+k);return v==null?d:JSON.parse(v)}catch(e){return d}}, set(k,v){try{localStorage.setItem("ny27."+k,JSON.stringify(v))}catch(e){} try{ window.NUBE&&NUBE.mirror(k,v); }catch(e){}}};
 const fmtE = n=>"US$ "+Math.round(n).toLocaleString("es-MX");
 const km = (a,b)=>{const r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r;const h=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;return 12742*Math.asin(Math.sqrt(h));};
+const gmGo = (lat,lon)=>"https://www.google.com/maps/dir/?api=1&travelmode=transit&destination="+lat+","+lon;
 const gmSearch = (lat,lon,q)=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q?q:lat+","+lon);
 const gmDir = (pts,mode)=>{ const e=encodeURIComponent; if(pts.length<2) return gmSearch(pts[0][0],pts[0][1]); return "https://www.google.com/maps/dir/?api=1&travelmode="+mode+"&origin="+e(pts[0].join(","))+"&destination="+e(pts[pts.length-1].join(","))+(pts.length>2?"&waypoints="+e(pts.slice(1,-1).slice(0,9).map(p=>p.join(",")).join("|")):""); };
 function toast(t){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
@@ -293,7 +294,7 @@ function stopTile(s,d){
   if(s.cl) b+='<span class="price">'+esc(s.cl)+'</span>';
   if(s.f) b+='<div class="facts">'+s.f.map(([k,v])=>'<b>'+esc(k)+'</b><span>'+esc(v)+'</span>').join("")+'</div>';
   if(s.p&&NEAR[s.p]) b+='<div class="facts"><b>Transporte</b><span>'+esc(NEAR[s.p])+'</span></div>';
-  b+='<div class="row">'+(s.p?'<a class="chip" target="_blank" rel="noopener" href="'+gmSearch(P[s.p][1],P[s.p][2],P[s.p][0])+'">Cómo llegar</a>':'')+(s.link?'<a class="chip pri" target="_blank" rel="noopener" href="'+esc(s.link[0])+'">'+esc(s.link[1])+'</a>':'')+(stamp?'<button type="button" class="chip" data-stamp="'+s.p+'">'+(has?'Sello atrapado':'Sello por atrapar')+'</button>':'')+'</div>';
+  b+='<div class="row">'+(s.p?'<a class="chip" target="_blank" rel="noopener" href="'+gmGo(P[s.p][1],P[s.p][2])+'">Cómo llego desde aquí</a>':'')+(s.link?'<a class="chip pri" target="_blank" rel="noopener" href="'+esc(s.link[0])+'">'+esc(s.link[1])+'</a>':'')+(stamp?'<button type="button" class="chip" data-stamp="'+s.p+'">'+(has?'Sello atrapado':'Sello por atrapar')+'</button>':'')+'</div>';
   return '<details class="tile w2 stop"><summary><span class="tm">'+esc(s.t)+(s.pend?'<br><span class="pend" style="font-size:11px">por confirmar</span>':'')+'</span><span class="nm"><b>'+esc(s.name)+'</b><small>'+esc(meta)+'</small></span>'+(stamp?'<span class="seal'+(has?' got':'')+'" title="'+(has?'Sello atrapado':'Sello por atrapar')+'">'+(has?'★':'')+'</span>':'')+'</summary><div class="body">'+b+'</div></details>';
 }
 function liveLinks(d){ const L2=[["https://new.mta.info/","Metro de Nueva York"],["https://www.google.com/maps/@40.758,-73.9855,13z/data=!5m1!1e1","Tráfico en Manhattan"]];
