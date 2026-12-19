@@ -594,3 +594,7 @@ nav.bar .tourHi{position:relative;z-index:90;color:#ffc94d!important;animation:t
 @keyframes tourHi{50%{transform:translateY(-4px)}}
 nav.bar:has(.tourHi){z-index:90}
 @media (prefers-reduced-motion:reduce){.tourCard.show,.tourIco,nav.bar .tourHi,.xpl.on .xplIco{animation:none;opacity:1;transform:none}}
+/* quién va a cada parada, visible sin abrirla */
+.whoS{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.whoS i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800;color:#fff}
+.whoS em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#ffc94d;margin-left:2px}
