@@ -247,7 +247,7 @@ function renderPlan(){
   const S=selSet(), stops=dayStops(d), dc=dayCost(d), cityHex=CITYHEX[d.city];
   let h='<div class="days" role="group" aria-label="Días">'+DAYS.map(x=>'<button type="button" class="dp" data-d="'+x.d+'" aria-pressed="'+(x.d===curDay)+'"><span>'+x.w+'</span><b>'+dNum(x.d)+'</b><div class="fl">'+(x.flags||[]).map(c=>flag(c,21,14)).join("")+'</div></button>').join("")+'</div>';
   h+='<div class="grid">';
-  h+='<div class="tile w2 hero"><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div><h1>'+esc(d.title)+'</h1></div>';
+  h+='<div class="tile w2 hero'+(d.stops.some(x=>x.show)?' marquee':'')+'"><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div><h1>'+esc(d.title)+'</h1></div>';
   h+=checkinTile(true);
   h+=wxWidget(d);
   h+='<div class="tile w2">'+countdown()+'</div>';
@@ -289,13 +289,14 @@ function stopTile(s,d){
   if(s.who!=="all") b+='<p><span class="who-tag">'+esc(WHONAME[s.who]||s.who)+'</span></p>';
   if(s.p&&HI[s.p]) b+='<ul class="hl">'+HI[s.p].map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
   if(s.desc) b+='<p>'+esc(s.desc)+'</p>';
+  if(s.show) b+='<div class="bill"><div class="billHead"><span>'+esc(s.show.tag||'Función')+'</span><span>'+esc(s.t)+'</span></div><h4>'+esc(s.name)+'</h4><p>'+esc(s.show.syn)+'</p>'+((s.show.dur||s.show.age)?'<div class="billMeta">'+(s.show.dur?'<span>'+esc(s.show.dur)+'</span>':'')+(s.show.age?'<span>'+esc(s.show.age)+'</span>':'')+'</div>':'')+'</div>';
   if(s.fl){ const F=FLIGHTS[s.fl]; b+='<div class="facts">'+F.rows.map(([k,v])=>'<b>'+k+'</b><span>'+esc(v)+'</span>').join("")+'</div><table class="tbl">'+ALLK.map(k=>'<tr class="'+(k===me?'me':'')+'"><td>'+TRAVELERS[k].name+'</td><td>'+((SEATS[k]||{})[s.fl]||'Sin asignar')+'</td></tr>').join("")+'</table><div class="row"><a class="chip" target="_blank" rel="noopener" href="https://www.flightradar24.com/data/flights/kl'+s.fl.replace(/\D/g,"")+'"><span class="live">Flightradar24</span></a><a class="chip" target="_blank" rel="noopener" href="https://www.klm.com/information/flight-status">Estado en KLM</a></div>'; }
   if(s.tix) b+=(window.TICKETS&&TICKETS[s.p]?'<div class="row"><button type="button" class="chip pri" data-tix="'+s.p+'">Ver boletos</button></div>':'<p class="sub">Los boletos todavía no están cargados en la app.</p>');
   if(s.cl) b+='<span class="price">'+esc(s.cl)+'</span>';
   if(s.f) b+='<div class="facts">'+s.f.map(([k,v])=>'<b>'+esc(k)+'</b><span>'+esc(v)+'</span>').join("")+'</div>';
   if(s.p&&NEAR[s.p]) b+='<div class="facts"><b>Transporte</b><span>'+esc(NEAR[s.p])+'</span></div>';
   b+='<div class="row">'+(s.p?'<a class="chip" target="_blank" rel="noopener" href="'+gmGo(P[s.p][1],P[s.p][2])+'">Cómo llego desde aquí</a>':'')+(s.link?'<a class="chip pri" target="_blank" rel="noopener" href="'+esc(s.link[0])+'">'+esc(s.link[1])+'</a>':'')+(stamp?'<button type="button" class="chip" data-stamp="'+s.p+'">'+(has?'Sello atrapado':'Sello por atrapar')+'</button>':'')+'</div>';
-  return '<details class="tile w2 stop"><summary><span class="tm">'+esc(s.t)+(s.pend?'<br><span class="pend" style="font-size:11px">por confirmar</span>':'')+'</span><span class="nm"><b>'+esc(s.name)+'</b><small>'+esc(meta)+'</small></span>'+(stamp?'<span class="seal'+(has?' got':'')+'" title="'+(has?'Sello atrapado':'Sello por atrapar')+'">'+(has?'★':'')+'</span>':'')+'</summary><div class="body">'+b+'</div></details>';
+  return '<details class="tile w2 stop'+(s.show?' showstop':'')+'"><summary><span class="tm">'+esc(s.t)+(s.pend?'<br><span class="pend" style="font-size:11px">por confirmar</span>':'')+'</span><span class="nm"><b>'+esc(s.name)+'</b><small>'+esc(meta)+'</small></span>'+(stamp?'<span class="seal'+(has?' got':'')+'" title="'+(has?'Sello atrapado':'Sello por atrapar')+'">'+(has?'★':'')+'</span>':'')+'</summary><div class="body">'+b+'</div></details>';
 }
 function liveLinks(d){ const L2=[["https://new.mta.info/","Metro de Nueva York"],["https://www.google.com/maps/@40.758,-73.9855,13z/data=!5m1!1e1","Tráfico en Manhattan"]];
   if(d.stops.some(s=>s.fl)) L2.push(["https://www.flightradar24.com/","Vuelos en vivo"]);

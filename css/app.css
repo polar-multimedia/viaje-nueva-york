@@ -541,3 +541,19 @@ nav.bar a{font-size:10.5px;overflow:visible}
 .cibadge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75)}
 .cibadge.open{background:rgba(255,201,77,.18);color:#ffc94d}
 .cibadge.ok{background:rgba(80,200,120,.18);color:#7fe0a0}
+/* días de Broadway: marquesina y programas amarillo con negro */
+.hero.marquee{background:#0b0b0b;border:2px solid #ffc629;position:relative;box-shadow:0 0 26px rgba(255,198,41,.22),inset 0 0 0 6px #0b0b0b,inset 0 0 0 8px rgba(255,198,41,.35)}
+.hero.marquee::before,.hero.marquee::after{content:"";position:absolute;left:14px;right:14px;height:8px;background:radial-gradient(circle,#fff6c9 0 2.5px,#ffc629 3px,transparent 4px) 0 0/16px 8px repeat-x;animation:bulbs 1.2s steps(2) infinite}
+.hero.marquee::before{top:6px}.hero.marquee::after{bottom:6px;animation-delay:.6s}
+@keyframes bulbs{50%{filter:brightness(.55)}}
+@media (prefers-reduced-motion:reduce){.hero.marquee::before,.hero.marquee::after{animation:none}}
+.hero.marquee{padding-top:24px!important;padding-bottom:22px!important}
+.hero.marquee h1{font-size:22px;line-height:1.2;color:#ffc629;text-transform:uppercase;letter-spacing:.04em;text-shadow:0 0 12px rgba(255,198,41,.45)}
+.stop.showstop{border:1.5px solid #ffc629;background:linear-gradient(#141414,#0b0b0b)}
+.stop.showstop summary .nm b{color:#ffc629}
+.bill{margin:12px 0;border-radius:10px;overflow:hidden;background:#fffdf3;color:#111}
+.billHead{display:flex;justify-content:space-between;background:#ffc629;color:#111;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:12px;padding:8px 12px}
+.bill h4{margin:12px 12px 4px;font-size:17px;font-weight:800;color:#111}
+.bill p{margin:0 12px 12px;color:#222;line-height:1.45}
+.billMeta{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
+.billMeta span{background:#111;color:#ffc629;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px}
