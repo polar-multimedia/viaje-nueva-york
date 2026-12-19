@@ -46,19 +46,19 @@ function setBg(name){ if(!name||name===bgCur) return; bgCur=name; bgBack.style.b
   bgBack.classList.add("on"); bgFront.classList.remove("on"); [bgFront,bgBack]=[bgBack,bgFront]; }
 
 /* ---------- sesión (la entrada es por invitación, ver nube.js) ---------- */
-function welcome(){ sheet('<h2>'+(me?esc(TRAVELERS[me].name):'Tu sesión')+'</h2><p>Entraste con tu invitación personal. Lo que hagas en la app se comparte con los otros dos viajeros y con Polar, como dice el aviso que aceptaste.</p><div class="row"><button type="button" class="chip" id="outBtn">Cerrar sesión en este teléfono</button></div>');
-  $("#outBtn").addEventListener("click",()=>{ if(window.NUBE) NUBE.salir(); }); }
+function welcome(){ sheet('<h2>'+(me?esc(TRAVELERS[me].name):'Tu sesión')+'</h2><p>Entraste con tu invitación personal. Lo que hagas en la app se comparte con los otros dos viajeros y con Polar, como dice el aviso que aceptaste.</p><div class="row"><button type="button" class="chip pri" id="tourBtn">Ver el recorrido de la app</button><button type="button" class="chip" id="outBtn">Cerrar sesión en este teléfono</button></div>');
+  $("#outBtn").addEventListener("click",()=>{ if(window.NUBE) NUBE.salir(); }); $("#tourBtn").addEventListener("click",()=>{ closeSheet(); tour(true); }); }
 function enter(k){ me=k; ls.set("me",k); $("#welcome").hidden=true; sel=null; header(); renderAll(); }
 function header(){ if(!me) return; const t=TRAVELERS[me]; $("#meAv").textContent=t.name[0]; $("#meAv").setAttribute("style",avBg(me)); $("#meName").textContent=t.name; }
 $("#meBtn").addEventListener("click",welcome);
 
 /* ---------- ruteo ---------- */
-const TABS=["plan","mapa","pasaporte","explorar","votar","viaje"];
+const TABS=["plan","mapa","pasaporte","explorar","viaje"];
 function route(){
   let h=(location.hash||"").slice(1); if(!TABS.includes(h)) h="plan";
   TABS.forEach(t=>$("#s-"+t).hidden=t!==h);
   document.querySelectorAll("nav.bar a").forEach(a=>a.getAttribute("href")==="#"+h?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
-  ({plan:renderPlan,mapa:renderMapa,pasaporte:renderPass,explorar:renderEx,votar:renderVotes,viaje:renderViaje})[h]();
+  ({plan:renderPlan,mapa:renderMapa,pasaporte:renderPass,explorar:renderEx,viaje:renderViaje})[h]();
   window.scrollTo(0,0); const ap=document.querySelector(".app"); if(ap) ap.scrollTop=0;
 }
 window.addEventListener("hashchange",()=>{ route(); try{ window.NUBE&&NUBE.ev("pantalla",(location.hash||"#plan").slice(1)); }catch(e){} });
@@ -137,7 +137,7 @@ function stepsSheet(){
   sheet('<h2>Tus pasos de hoy</h2><p>Abre Salud (iPhone) o Fit (Android), copia los pasos de hoy y escríbelos aquí. Así el reto cuenta todo el día, aunque la app haya estado cerrada.</p><input id="stIn" inputmode="numeric" pattern="[0-9]*" placeholder="Por ejemplo 14 250" style="width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:20px;margin:8px 0"><div class="row"><button type="button" class="chip pri" id="stOk">Guardar</button></div>');
   $("#stOk").addEventListener("click",()=>{ const n=parseInt(($("#stIn").value||"").replace(/\D/g,""),10); if(n>0){ const w=walkToday(); w.manual=n; walk[today()]=w; ls.set("walk",walk); closeSheet(); toast("Pasos guardados"); refreshLive(); } });
 }
-function refreshLive(){ document.querySelectorAll("[data-live=steps]").forEach(el=>{ el.innerHTML=stepsTile(); bindActs(el); }); if(!$("#s-pasaporte").hidden) renderPass(); if(map.big&&!$("#s-mapa").hidden) drawMe(map.big); }
+function refreshLive(){ document.querySelectorAll("[data-live=steps]").forEach(el=>{ el.innerHTML=stepsTile(); bindActs(el); }); document.querySelectorAll("[data-live=explore]").forEach(el=>{ el.innerHTML=exploreTile(); bindActs(el); }); if(!$("#s-pasaporte").hidden) renderPass(); if(map.big&&!$("#s-mapa").hidden) drawMe(map.big); }
 function bindActs(root){ root.querySelectorAll("[data-act=gps]").forEach(b=>b.addEventListener("click",startGps)); root.querySelectorAll("[data-act=steps]").forEach(b=>b.addEventListener("click",stepsSheet)); }
 
 /* ---------- pasaporte ---------- */
@@ -248,6 +248,7 @@ function renderPlan(){
   let h='<div class="days" role="group" aria-label="Días">'+DAYS.map(x=>'<button type="button" class="dp" data-d="'+x.d+'" aria-pressed="'+(x.d===curDay)+'"><span>'+x.w+'</span><b>'+dNum(x.d)+'</b><div class="fl">'+(x.flags||[]).map(c=>flag(c,21,14)).join("")+'</div></button>').join("")+'</div>';
   h+='<div class="grid">';
   if(d.stops.some(x=>x.show)){ h+='<div class="tile w2 hero marquee"><div class="mq"><img src="img/marquee.webp" alt=""><div class="mqt"><span>'+esc(d.title)+'</span></div></div><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div></div>'; } else h+='<div class="tile w2 hero"><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div><h1>'+esc(d.title)+'</h1></div>';
+  h+='<div class="tile w2" data-live="explore">'+exploreTile()+'</div>';
   h+=checkinTile(true);
   h+=wxWidget(d);
   h+='<div class="tile w2">'+countdown()+'</div>';
@@ -381,6 +382,54 @@ function renderVotes(){
 }
 
 /* ---------- VIAJE ---------- */
+/* ---------- recorrido animado de bienvenida (primera vez) ---------- */
+const TOUR=[
+  {ico:'<svg viewBox="0 0 24 24"><path d="M4 21V9l4-3v15M10 21V4l5 3v14M17 21v-9l3 2v7M2 21h20"/></svg>', t:n=>'Hola, '+n, d:"Esta es su app para Nueva York. En 20 segundos les contamos qué hay en cada sección."},
+  {ico:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="4"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>', tab:"plan", t:()=>"Plan", d:"Su día, hora por hora: a dónde van, cómo llegan y cuánto cuesta. Con G, M y C ven el plan de cada quien."},
+  {ico:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>', t:()=>"Iniciar exploración", d:"Arriba del Plan. Activa la ubicación: cuenta sus pasos y les avisa con una vibración cuando hay un sello cerca."},
+  {ico:'<svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><circle cx="12" cy="10" r="3.2"/><path d="M8.5 17h7"/></svg>', tab:"pasaporte", t:()=>"Sellos", d:"Hay sellos escondidos en la ciudad. Al llegar, los atrapan con la cámara y escuchan la historia del lugar."},
+  {ico:'<svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="7"/><path d="M5 11h14M12 4v14" opacity=".35"/><path d="M9 21h6"/></svg>', frankie:true, t:()=>"Frankie", d:"Su concierge, en el botón del centro. Tóquenlo y pregúntenle lo que sea, en voz alta."},
+  {ico:'<svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>', tab:"mapa", t:()=>"Mapa y Explorar", d:"El mapa del día y los mejores lugares cerca para comer, pasear y comprar."},
+  {ico:'<svg viewBox="0 0 24 24"><path d="M2 16l20-8-6 12-3-5-5 3z"/></svg>', tab:"viaje", t:()=>"Viaje", d:"Vuelos y check-in, hotel, traslado y todos sus boletos."},
+  {ico:'<svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c1 3 3.5 5.5 6 6.5M11 5c-1 3.5-3.5 6-6.5 7.5M13 21l4-10 4 10M14.5 17.5h5"/></svg>', t:()=>"El intérprete", d:"El botón redondo de la esquina traduce lo que digan al inglés, y al revés."},
+  {ico:'<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>', t:()=>"¡A disfrutar!", d:"Pueden volver a ver este recorrido cuando quieran, tocando su nombre arriba a la derecha.", last:true}
+];
+let tourI=0, tourT=null;
+function tour(force){
+  if(!force && ls.get("tour",0)) return;
+  tourI=0; const ov=document.createElement("div"); ov.className="tour"; ov.id="tour";
+  ov.innerHTML='<div class="tourBars">'+TOUR.map(()=>'<i><b></b></i>').join("")+'</div><button type="button" class="tourSkip" id="tourSkip">Saltar</button><div class="tourCard" id="tourCard"></div><div class="tourNav"><button type="button" class="chip" id="tourPrev">Atrás</button><button type="button" class="chip pri" id="tourNext">Siguiente</button></div>';
+  document.body.appendChild(ov);
+  $("#tourSkip").onclick=endTour; $("#tourNext").onclick=()=>tourGo(tourI+1); $("#tourPrev").onclick=()=>tourGo(tourI-1);
+  ov.addEventListener("click",e=>{ if(e.target===ov||e.target.closest(".tourCard")) tourGo(tourI+1); });
+  requestAnimationFrame(()=>ov.classList.add("in")); tourGo(0);
+}
+function tourGo(i){
+  if(i>=TOUR.length){ endTour(); return; } if(i<0) i=0; tourI=i; clearTimeout(tourT);
+  const s=TOUR[i], name=me&&TRAVELERS[me]?TRAVELERS[me].name:"";
+  document.querySelectorAll(".tourBars i").forEach((b,k)=>{ b.className=k<i?"done":k===i?"now":""; });
+  const c=$("#tourCard"); c.classList.remove("show"); void c.offsetWidth;
+  c.innerHTML='<div class="tourIco">'+s.ico+'</div><h2>'+esc(s.t(name))+'</h2><p>'+esc(s.d)+'</p>';
+  c.classList.add("show");
+  $("#tourPrev").style.visibility=i?"visible":"hidden"; $("#tourNext").textContent=s.last?"Empezar":"Siguiente";
+  document.querySelectorAll("nav.bar a, #mzNav").forEach(a=>a.classList.remove("tourHi"));
+  if(s.tab){ const a=document.querySelector('nav.bar a[href="#'+s.tab+'"]'); if(a) a.classList.add("tourHi"); }
+  if(s.frankie) $("#mzNav").classList.add("tourHi");
+  if(!s.last) tourT=setTimeout(()=>tourGo(tourI+1), 4200);
+}
+function endTour(){ clearTimeout(tourT); ls.set("tour",1); document.querySelectorAll(".tourHi").forEach(a=>a.classList.remove("tourHi")); const ov=$("#tour"); if(!ov) return; ov.classList.remove("in"); setTimeout(()=>ov.remove(),350); try{ window.NUBE&&NUBE.ev("recorrido",tourI); }catch(e){} }
+
+/* ---------- tarjeta de exploración (inicio) ---------- */
+function nearestStamp(){ if(!pos) return null; let best=null; PASS.forEach(s=>{ if(got[s.id]) return; const d=distTo(s.id); if(d!=null&&(!best||d<best.d)) best={id:s.id,d}; }); return best; }
+function exploreTile(){
+  const on=watchId!=null, n=PASS.filter(s=>got[s.id]).length, near=on?nearestStamp():null;
+  const fmtD=d=>d>1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m';
+  return '<div class="xpl'+(on?' on':'')+'"><div class="xplTop"><div class="xplIco" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></div><div><div class="lab">Exploración</div><b>'+(on?'Explorando Nueva York':'Sal a cazar sellos')+'</b></div><span class="xplN">'+n+'/'+PASS.length+'</span></div>'+
+    (on?'<p>'+(near?(PMAP[near.id]&&near.d<=PMAP[near.id].r?'<b>Ya estás en '+esc(P[near.id][0])+'.</b> Abre Sellos y atrápalo con la cámara.':'Sello más cercano: <b>'+esc(P[near.id][0])+'</b>, a '+fmtD(near.d)+'.'):'Buscando tu ubicación…')+' Te avisamos con una vibración cuando estés cerca.</p>'
+       :'<p>Toca el botón y la app usa tu ubicación para <b>contar tus pasos</b> y <b>avisarte cuando estés cerca de uno de los '+PASS.length+' sellos</b>. Al llegar, lo atrapas con la cámara y escuchas su historia. Tu ubicación no se guarda.</p>')+
+    '<div class="row"><button type="button" class="xplBtn" data-act="gps">'+(on?'<span class="live">Explorando</span> · Pausar':'Iniciar exploración')+'</button>'+(on?'<a class="chip" href="#pasaporte">Ver sellos</a>':'')+'</div></div>';
+}
+
 /* ---------- check-in de Viva ---------- */
 const CHECKIN = [
   {k:"VB100", label:"Ida · VB 100", open:"2026-12-27T07:25:00-06:00", close:"2026-12-28T06:15:00-06:00", openTxt:"domingo 27 a las 7:25 (hora de México)", note:"Su tarifa abre el check-in 24 horas antes."},
@@ -709,5 +758,5 @@ window.avatar=avatar; window.TRAVELERS=TRAVELERS;
 
 /* ---------- arranque ---------- */
 try{ speechSynthesis.getVoices(); }catch(e){}
-me=window.__NYWHO||me; if(!TRAVELERS[me]) me=ALLK[0]; header(); renderAll();
+me=window.__NYWHO||me; if(!TRAVELERS[me]) me=ALLK[0]; header(); renderAll(); setTimeout(()=>tour(false), 700);
 })();

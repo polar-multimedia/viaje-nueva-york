@@ -556,3 +556,41 @@ nav.bar a{font-size:10.5px;overflow:visible}
 .bill p{margin:0 12px 12px;color:#222;line-height:1.45}
 .billMeta{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
 .billMeta span{background:#111;color:#ffc629;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px}
+/* navegación sin Votar: Frankie al centro */
+nav.bar .in{grid-template-columns:repeat(3,minmax(0,1fr)) 64px repeat(2,minmax(0,1.5fr))!important}
+/* tarjeta de exploración en el inicio */
+.xpl .xplTop{display:flex;align-items:center;gap:12px}
+.xpl .xplTop b{font-size:18px;display:block}
+.xplIco{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgba(255,201,77,.14);color:#ffc94d;flex:none}
+.xplIco svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.xpl.on .xplIco{animation:xplPulse 1.6s ease-in-out infinite}
+@keyframes xplPulse{50%{box-shadow:0 0 0 8px rgba(255,201,77,0)}0%{box-shadow:0 0 0 0 rgba(255,201,77,.45)}}
+.xplN{margin-left:auto;font-weight:800;color:#ffc94d;font-size:15px}
+.xpl p{margin:10px 0 0;line-height:1.45}
+.xplBtn{width:100%;min-height:54px;border-radius:16px;border:0;cursor:pointer;font:inherit;font-weight:800;font-size:17px;background:#ffc94d;color:#111;box-shadow:0 8px 22px rgba(255,201,77,.28)}
+.xpl.on .xplBtn{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,201,77,.5);box-shadow:none;font-size:15px}
+.xpl .row{margin-top:12px;flex-wrap:wrap}
+/* recorrido animado */
+.tour{position:fixed;inset:0;z-index:80;background:rgba(5,7,14,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .35s}
+.tour.in{opacity:1}
+.tourBars{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;right:90px;display:flex;gap:4px}
+.tourBars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.tourBars i b{display:block;height:100%;width:0;background:#ffc94d}
+.tourBars i.done b{width:100%}
+.tourBars i.now b{animation:tourFill 4.2s linear forwards}
+@keyframes tourFill{to{width:100%}}
+.tourSkip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 4px);right:12px;background:none;border:0;color:rgba(255,255,255,.75);font:inherit;font-weight:700;padding:10px;cursor:pointer}
+.tourCard{max-width:340px;text-align:center;opacity:0;transform:translateY(18px) scale(.97)}
+.tourCard.show{animation:tourIn .5s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes tourIn{to{opacity:1;transform:none}}
+.tourIco{width:92px;height:92px;margin:0 auto 18px;border-radius:28px;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,rgba(255,220,130,.35),rgba(255,201,77,.08));border:1px solid rgba(255,201,77,.45);color:#ffc94d;animation:tourPop .6s .1s cubic-bezier(.3,1.6,.5,1) both}
+.tourIco svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@keyframes tourPop{from{transform:scale(.4) rotate(-12deg);opacity:0}}
+.tourCard h2{font-size:26px;font-weight:800;margin:0 0 10px}
+.tourCard p{font-size:16px;line-height:1.5;color:rgba(255,255,255,.85);margin:0}
+.tourNav{display:flex;gap:10px;margin-top:28px}
+.tourNav .chip{min-width:120px;justify-content:center}
+nav.bar .tourHi{position:relative;z-index:90;color:#ffc94d!important;animation:tourHi 1s ease-in-out infinite}
+@keyframes tourHi{50%{transform:translateY(-4px)}}
+nav.bar:has(.tourHi){z-index:90}
+@media (prefers-reduced-motion:reduce){.tourCard.show,.tourIco,nav.bar .tourHi,.xpl.on .xplIco{animation:none;opacity:1;transform:none}}
