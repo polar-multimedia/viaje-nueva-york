@@ -1,13 +1,14 @@
 /* Nube del viaje a Nueva York · Firebase (proyecto PolarAdminHub, rama /nyc).
-   La app solo se abre con invitación: el contenido del viaje viaja cifrado y la llave
-   la entrega Firebase únicamente a los tres viajeros (y al equipo de Polar).
+   Desde el 19 dic 2026 la app está abierta (decisión de Roberto): cada quien elige su nombre
+   y entra; la llave del contenido va en este archivo. La nube solo sincroniza a quien sigue
+   con sesión de miembro (Miriam) y al equipo de Polar.
    La apiKey de Firebase es un identificador público; la seguridad está en las reglas. */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, get, set, update, push, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const cfg = { apiKey:"AIzaSyBJ46GKEF_mO2OCIMpLuaL5EICcTbQmBCc", authDomain:"polaradminhub.firebaseapp.com", databaseURL:"https://polaradminhub-default-rtdb.firebaseio.com", projectId:"polaradminhub", appId:"1:945654038172:web:e3320a02691b3eba5d7759" };
-const ROOT = "nyc", VER = "20261219113514";
+const ROOT = "nyc", VER = "20261219113927";
 const app = initializeApp(cfg, "nyc"), auth = getAuth(app), db = getDatabase(app);
 const R = p => ref(db, p ? ROOT+"/"+p : ROOT);
 const CONSENT_V = 1;
@@ -16,6 +17,7 @@ const qs = new URLSearchParams(location.search);
 const LS = { get:k=>{ try{ return localStorage.getItem("ny27.nube."+k); }catch(e){ return null; } }, set:(k,v)=>{ try{ v==null?localStorage.removeItem("ny27.nube."+k):localStorage.setItem("ny27.nube."+k,v); }catch(e){} } };
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const NAMES = {gus:"Gustavo", miri:"Miriam", cami:"Camila"};
+const OPENKEY = "JzyyGquih9f7CVyNboU826AVhRBSnwL3GDNAjea+j1g=";
 
 let who = null;
 const N = window.NUBE = { on:false, get who(){ return who; } };
@@ -30,11 +32,11 @@ N.photo = async (id, blob) => { if(!N.on||!blob) return;
     const c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(bm,0,0,w,h);
     let q=.72, d=c.toDataURL("image/jpeg",q); while(d.length>120000&&q>.35){ q-=.08; d=c.toDataURL("image/jpeg",q); }
     await set(R("photos/"+who+"/"+id), { d, ts: serverTimestamp() }); }catch(e){} };
-N.groupPhotos = async () => { const out=[]; const s=await get(R("shared")); const all=s.val()||{};
+N.groupPhotos = async () => { const out=[]; if(!N.on) return out; const s=await get(R("shared")); const all=s.val()||{};
   for(const [k,v] of Object.entries(all)) for(const id of Object.keys((v&&v.brmeta)||{})) out.push({ who:k, id, meta:v.brmeta[id] });
   out.sort((a,b)=>(b.meta.ts||0)-(a.meta.ts||0)); return out; };
 N.photoData = async (k, id) => { const s=await get(R("photos/"+k+"/"+id)); return s.exists()? s.val().d : null; };
-N.salir = () => signOut(auth).then(()=>{ LS.set("who",null); location.href=BASE; });
+N.salir = () => { LS.set("who",null); (auth.currentUser?signOut(auth):Promise.resolve()).catch(()=>{}).then(()=>{ location.href=BASE; }); };
 
 function listenVotes(){ onValue(R("shared"), s => { const all=s.val()||{}, out={};
   for(const [k,v] of Object.entries(all)) if(v&&v.votes) out[k]=v.votes;
@@ -104,7 +106,7 @@ async function claim(user){
 const b64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=rej; document.body.appendChild(s); }); }
 async function openTrip(){
-  const k=(await get(R("key"))).val(); if(!k) throw new Error("sin llave");
+  let k=null; if(N.on||auth.currentUser){ try{ k=(await get(R("key"))).val(); }catch(e){} } if(!k) k=OPENKEY;
   const key=await crypto.subtle.importKey("raw", b64(k), "AES-GCM", false, ["decrypt"]);
   const buf=new Uint8Array(await (await fetch("enc/trip.bin?v="+VER)).arrayBuffer());
   const plain=await crypto.subtle.decrypt({name:"AES-GCM", iv:buf.slice(0,12)}, key, buf.slice(12));
@@ -122,16 +124,29 @@ async function activate(k){ who=k; window.__NYWHO=k; LS.set("who",k);
   if(qs.has("inv")||qs.has("apiKey")||qs.has("oobCode")) history.replaceState(null,"",BASE+location.hash);
 }
 
+function pickScreen(){
+  const w=screen('<h1>Nueva York</h1><p>28 de diciembre al 2 de enero</p><p><b>¿Quién eres?</b></p><div class="nbpick">'+
+    Object.entries(NAMES).map(([k,n])=>'<button type="button" class="nbwho" data-k="'+k+'"><span>'+n[0]+'</span>'+n+'</button>').join("")+'</div>'+
+    '<p class="nbsmall">La app recuerda tu nombre en este teléfono. Puedes cambiarlo después tocando tu nombre arriba.</p>');
+  w.querySelectorAll(".nbwho").forEach(b=>b.onclick=()=>openAs(b.dataset.k));
+}
+async function openAs(k){ N.on=false; who=k; window.__NYWHO=k; LS.set("who",k);
+  const bt=document.getElementById("nbBoot"); screen('<p class="nbsmall">Abriendo el viaje…</p>');
+  try{ if(!window.TRIP) await openTrip(); }catch(e){ console.warn(e); screen('<h1>No se pudo abrir</h1><p>Revisa tu internet y vuelve a abrir la app.</p>'); return; }
+  W().hidden=true; if(window.__app&&window.__app.enterCloud) window.__app.enterCloud(k);
+  if(qs.has("inv")||qs.has("quien")||qs.has("apiKey")||qs.has("oobCode")) history.replaceState(null,"",BASE+location.hash);
+}
 (async()=>{
-  if(isSignInWithEmailLink(auth, location.href)){ screen('<p class="nbsmall">Entrando…</p>'); await finishLink(location.href); }
+  if(isSignInWithEmailLink(auth, location.href)){ try{ await finishLink(location.href); }catch(e){} }
   onAuthStateChanged(auth, async user => {
-    if(user){ let k=null, bad=false;
-      try{ const m=(await get(R("members/"+user.uid))).val(); k = m&&m.who; if(!k) k=await claim(user); }catch(e){ bad=true; console.warn("nube",e); }
+    if(user){ let k=null;
+      try{ const m=(await get(R("members/"+user.uid))).val(); k = m&&m.who; if(!k) k=await claim(user); }catch(e){ console.warn("nube",e); }
       if(k){ activate(k); return; }
-      if(bad){ screen('<h1>No pudimos activar tu acceso</h1><p>Puede que esta invitación ya la haya usado otra persona. Pídele a Polar un enlace nuevo.</p>'); return; }
-      // equipo de Polar: entra a ver la app como Gustavo
-      if(user.emailVerified && String(user.email||"").endsWith("@polarmultimedia.com") && !qs.get("inv")){ activate("gus"); return; }
+      if(user.emailVerified && String(user.email||"").endsWith("@polarmultimedia.com")){ activate(LS.get("who")||"gus"); return; }
     }
-    const tok=qs.get("inv"); if(tok) inviteFlow(tok); else locked();
+    const Q={gustavo:"gus",gus:"gus",miriam:"miri",miri:"miri",camila:"cami",cami:"cami"}, q=(qs.get("quien")||"").toLowerCase();
+    if(Q[q]){ openAs(Q[q]); return; }
+    const tok=qs.get("inv"); if(tok){ try{ const inv=(await get(R("invites/"+tok))).val(); if(inv&&NAMES[inv.who]){ openAs(inv.who); return; } }catch(e){} }
+    const k=LS.get("who"); if(k&&NAMES[k]) openAs(k); else pickScreen();
   });
 })();

@@ -46,7 +46,7 @@ function setBg(name){ if(!name||name===bgCur) return; bgCur=name; bgBack.style.b
   bgBack.classList.add("on"); bgFront.classList.remove("on"); [bgFront,bgBack]=[bgBack,bgFront]; }
 
 /* ---------- sesión (la entrada es por invitación, ver nube.js) ---------- */
-function welcome(){ sheet('<h2>'+(me?esc(TRAVELERS[me].name):'Tu sesión')+'</h2><p>Entraste con tu invitación personal. Lo que hagas en la app se comparte con los otros dos viajeros y con Polar, como dice el aviso que aceptaste.</p><div class="row"><button type="button" class="chip pri" id="tourBtn">Ver el recorrido de la app</button><button type="button" class="chip" id="outBtn">Cerrar sesión en este teléfono</button></div>');
+function welcome(){ sheet('<h2>'+(me?esc(TRAVELERS[me].name):'Tu sesión')+'</h2><p>Esta app es para el viaje de Gustavo, Miriam y Camila. Si este teléfono es de otra persona del grupo, cámbiala aquí.</p><div class="row"><button type="button" class="chip pri" id="tourBtn">Ver el recorrido de la app</button><button type="button" class="chip" id="outBtn">Cambiar de persona</button></div>');
   $("#outBtn").addEventListener("click",()=>{ if(window.NUBE) NUBE.salir(); }); $("#tourBtn").addEventListener("click",()=>{ closeSheet(); tour(true); }); }
 function enter(k){ me=k; ls.set("me",k); $("#welcome").hidden=true; sel=null; header(); renderAll(); }
 function header(){ if(!me) return; const t=TRAVELERS[me]; $("#meAv").textContent=t.name[0]; $("#meAv").setAttribute("style",avBg(me)); $("#meName").textContent=t.name; }
