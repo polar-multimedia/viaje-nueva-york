@@ -597,7 +597,7 @@ function trConv(L1){ const pane=$("#trPane"), d=DAYS.find(x=>x.d===curDay), plac
       await navigator.mediaDevices.getUserMedia({audio:true});
       elConv=await elLib.Conversation.startSession({agentId:EL_AGENT, connectionType:"webrtc",
         dynamicVariables:{nombre:me?TRAVELERS[me].name:"viajero", lugar:place, idioma:LNAME[trLang]},
-        onMessage:m=>{ if(!m||!m.message) return; try{ window.NUBE&&NUBE.ev("interprete",{rol:m.role,txt:String(m.message).slice(0,400)}); }catch(e){} trLog.push({role:m.role==="user"?"user":"agent",text:m.message}); if($("#trLog")) draw(); },
+        onMessage:m=>{ if(!m||!m.message) return; try{ window.__mzPoke&&window.__mzPoke(); }catch(e){} try{ window.NUBE&&NUBE.ev("interprete",{rol:m.role,txt:String(m.message).slice(0,400)}); }catch(e){} trLog.push({role:m.role==="user"?"user":"agent",text:m.message}); if($("#trLog")) draw(); },
         onModeChange:m=>{ const n=$("#trNow"); if(n) n.textContent=m.mode==="speaking"?"Hablando…":"Escuchando…"; },
         onDisconnect:()=>{ elConv=null; const g=$("#elGo"); if(g){ g.firstChild.textContent="Iniciar intérprete"; $("#elMute").hidden=true; $("#trNow").textContent=""; } },
         onError:()=>{ const n=$("#trNow"); if(n) n.textContent="Hubo un problema con la conexión. Intenta de nuevo."; } });
@@ -695,7 +695,7 @@ function mzSub(txt,who){ const el=$("#mzSub"); if(!el) return; if(who==="user"){
 function mzAnim(){ const fig=document.querySelector(".mzholo"); if(!fig){ mzRaf=null; return; } let v=0; try{ if(mzConv) v=mzConv.getOutputVolume(); }catch(e){}
   window.__mzv=Math.min(1,v*2.2); fig.style.setProperty("--v",window.__mzv.toFixed(3)); mzRaf=requestAnimationFrame(mzAnim); }
 async function mzStop(){ if(mzConv){ const c=mzConv; mzConv=null; try{ await c.endSession(); }catch(e){} } }
-function closeFrankie(){ mzStop(); clearTimeout(mzSubT); cancelAnimationFrame(mzRaf); mzRaf=null; const o=$("#mozart"); if(o) o.remove(); }
+function closeFrankie(){ clearInterval(window.__mzIdle); mzStop(); clearTimeout(mzSubT); cancelAnimationFrame(mzRaf); mzRaf=null; const o=$("#mozart"); if(o) o.remove(); }
 function openFrankie(intro){ closeFrankie();
   document.body.insertAdjacentHTML("beforeend",'<div id="mozart" class="mzov" role="dialog" aria-modal="true" aria-label="Frankie, tu concierge"><div class="mztop"><div><b>Frankie</b><small>Tu concierge de Nueva York</small></div><button type="button" class="chip" id="mzX">Cerrar</button></div>'+
    '<div class="mzholo idle"><div class="mzbeam"></div>'+window.MOZART_HOLO()+'<div class="mzscan"></div><div class="mzbase"></div></div>'+
@@ -726,6 +726,16 @@ function openFrankie(intro){ closeFrankie();
   $("#mzKb").addEventListener("click",()=>{ const w=$("#mzInW"); w.hidden=!w.hidden; if(!w.hidden) $("#mzIn").focus(); });
   $("#mzSend").addEventListener("click",()=>{ const i=$("#mzIn"), q=i.value.trim(); if(!q) return; i.value=""; ask(q); });
   $("#mzIn").addEventListener("keydown",e=>{ if(e.key!=="Enter") return; const q=e.target.value.trim(); if(!q) return; e.target.value=""; try{ window.NUBE&&NUBE.ev("mozart",q.slice(0,400)); }catch(e){} if(mzConv){ try{ mzConv.sendUserMessage(q); }catch(err){} } else start(q); });
+  // se cierra solo: 25 s sin plática en llamada, o 40 s sin tocar nada fuera de llamada
+  let lastAct=Date.now(); const poke=()=>{ lastAct=Date.now(); };
+  const ov=$("#mozart"); ["pointerdown","keydown","input"].forEach(ev=>ov.addEventListener(ev,poke,true));
+  window.__mzPoke=poke; clearInterval(window.__mzIdle);
+  window.__mzIdle=setInterval(()=>{ if(!$("#mozart")){ clearInterval(window.__mzIdle); return; }
+    if(document.querySelector(".mzholo.talk")) poke();
+    const lim=mzConv?25000:40000, left=Math.ceil((lim-(Date.now()-lastAct))/1000);
+    if(left<=0){ closeFrankie(); toast("Frankie se despidió. Tócalo cuando lo necesites."); return; }
+    if(left<=5&&st) st.textContent="Frankie se despide en "+left+"…";
+  },1000);
   if(intro) start(intro);
 }
 (function(){ const b=document.getElementById("mzNav"); if(!b) return; b.addEventListener("click",()=>openFrankie());
