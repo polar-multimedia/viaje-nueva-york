@@ -247,6 +247,7 @@ function renderPlan(){
   let h='<div class="days" role="group" aria-label="Días">'+DAYS.map(x=>'<button type="button" class="dp" data-d="'+x.d+'" aria-pressed="'+(x.d===curDay)+'"><span>'+x.w+'</span><b>'+dNum(x.d)+'</b><div class="fl">'+(x.flags||[]).map(c=>flag(c,21,14)).join("")+'</div></button>').join("")+'</div>';
   h+='<div class="grid">';
   h+='<div class="tile w2 hero"><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div><h1>'+esc(d.title)+'</h1></div>';
+  h+=checkinTile(true);
   h+=wxWidget(d);
   h+='<div class="tile w2">'+countdown()+'</div>';
   h+=breelTile(d);
@@ -259,7 +260,7 @@ function renderPlan(){
   h+='<div class="tile w2" id="fxTile"><div class="lab">Convertidor a pesos</div><div class="sub">Cargando…</div></div>';
   h+='<div class="tile"><div class="lab">En vivo</div><div class="row" style="flex-direction:column;align-items:stretch">'+liveLinks(d)+'</div></div>';
   h+='</div>';
-  const el=$("#s-plan"); el.innerHTML=h; brBind(el); bindWxWidget(el,d);
+  const el=$("#s-plan"); el.innerHTML=h; brBind(el); bindCheckin(el, renderPlan); bindWxWidget(el,d);
   el.querySelectorAll(".dp").forEach(b=>b.addEventListener("click",()=>{ curDay=+b.dataset.d; renderPlan(); }));
   el.querySelectorAll(".wb").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.k; let S2=new Set(selSet()); if(k==="*") S2=S2.size===ALLK.length&&me?new Set([me]):new Set(ALLK); else if(S2.has(k)){ if(S2.size>1) S2.delete(k); } else S2.add(k); sel=S2; renderPlan(); }));
   el.querySelectorAll("[data-stamp]").forEach(b=>b.addEventListener("click",e=>{ e.preventDefault(); stampSheet(b.dataset.stamp); }));
@@ -378,6 +379,26 @@ function renderVotes(){
 }
 
 /* ---------- VIAJE ---------- */
+/* ---------- check-in de Viva ---------- */
+const CHECKIN = [
+  {k:"VB100", label:"Ida · VB 100", open:"2026-12-27T07:25:00-06:00", close:"2026-12-28T06:15:00-06:00", openTxt:"domingo 27 a las 7:25 (hora de México)", note:"Su tarifa abre el check-in 24 horas antes."},
+  {k:"VB101", label:"Regreso · VB 101", open:"2026-12-30T14:00:00-05:00", close:"2027-01-02T12:50:00-05:00", openTxt:"miércoles 30 a las 14:00 (hora de Nueva York)", note:"Su tarifa abre el check-in 72 horas antes."}
+];
+function flCode(k){ const F=FLIGHTS[k]; const r=F&&F.rows.find(x=>/Reservaci/.test(x[0])); return r?r[1]:""; }
+function checkinState(c, now){ const o=new Date(c.open), cl=new Date(c.close); return now<o?"pronto":now<=cl?"abierto":"cerrado"; }
+function checkinTile(onlyOpen){
+  const now=new Date(); let any=false;
+  const rows=CHECKIN.map(c=>{ const st=checkinState(c,now); if(onlyOpen&&st!=="abierto") return ""; any=true; let done=false; try{ done=localStorage.getItem("ny27.ci."+c.k)==="1"; }catch(e){}
+    const badge = done?'<span class="cibadge ok">Hecho</span>':st==="abierto"?'<span class="cibadge open">Ya pueden hacerlo</span>':st==="pronto"?'<span class="cibadge">Se abre el '+esc(c.openTxt)+'</span>':'<span class="cibadge">Cerrado</span>';
+    return '<div class="ciRow"><div class="ciHead"><b>'+esc(c.label)+'</b>'+badge+'</div>'+(st==="cerrado"?'':'<div class="sub">'+esc(c.note)+(st!=="pronto"?' Cierra 70 minutos antes del vuelo.':'')+'</div>'+
+      '<div class="row"><a class="chip pri" target="_blank" rel="noopener" href="https://www.vivaaerobus.com/es-mx">Ir a Viva</a><button type="button" class="chip" data-copy="'+esc(flCode(c.k))+'">Copiar clave '+esc(flCode(c.k))+'</button>'+(st!=="pronto"?'<button type="button" class="chip" data-cidone="'+c.k+'">'+(done?'Desmarcar':'Ya lo hice')+'</button>':'')+'</div>')+'</div>'; }).join("");
+  if(onlyOpen&&!any) return "";
+  return '<div class="tile w2 citile"><div class="lab">Check-in de los vuelos</div><div class="sub">En la página o la app de Viva toquen <b>Haz check-in</b> y escriban la clave de reservación y el correo con el que se compró el viaje. Si no lo saben, Viva da la opción <b>No tengo el correo electrónico</b>. Al terminar, guarden el pase de abordar de cada uno en el teléfono.</div>'+rows+'</div>';
+}
+function bindCheckin(el, again){
+  el.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",()=>{ const t=b.dataset.copy; try{ navigator.clipboard.writeText(t); b.textContent="Clave copiada"; }catch(e){} }));
+  el.querySelectorAll("[data-cidone]").forEach(b=>b.addEventListener("click",()=>{ const k="ny27.ci."+b.dataset.cidone; try{ localStorage.setItem(k, localStorage.getItem(k)==="1"?"0":"1"); }catch(e){} again(); }));
+}
 function renderViaje(){
   setBg("d33");
   let act=0; const S=new Set(me?[me]:ALLK);
@@ -385,7 +406,8 @@ function renderViaje(){
   const rows=[["Entradas y comidas del plan",(me?"Tu plan, "+TRAVELERS[me].name:"El plan de los tres"),act,act]].concat(BUDGET);
   const lo=rows.reduce((a,r)=>a+r[2],0), hi=rows.reduce((a,r)=>a+r[3],0);
   let h='<h2 class="sec">Viaje</h2><div class="grid">';
-  h+='<div class="tile w2"><div class="lab">Vuelos Viva Aerobus · los tres juntos</div>'+Object.entries(FLIGHTS).map(([k,F])=>'<div style="margin-top:12px"><b>'+esc(F.title)+'</b><div class="facts">'+F.rows.map(([a,b])=>'<b>'+esc(a)+'</b><span>'+esc(b)+'</span>').join("")+'</div></div>').join("")+'<div class="row"><a class="chip" target="_blank" rel="noopener" href="https://www.vivaaerobus.com/es-mx/manage/check-in">Check-in en línea</a></div></div>';
+  h+=checkinTile(false);
+  h+='<div class="tile w2"><div class="lab">Vuelos Viva Aerobus · los tres juntos</div>'+Object.entries(FLIGHTS).map(([k,F])=>'<div style="margin-top:12px"><b>'+esc(F.title)+'</b><div class="facts">'+F.rows.map(([a,b])=>'<b>'+esc(a)+'</b><span>'+esc(b)+'</span>').join("")+'</div></div>').join("")+'</div>';
   h+='<div class="tile w2"><div class="lab">Hotel</div><div class="mid">Sheraton New York Times Square</div><div class="sub">811 Seventh Avenue, en la calle 53 · dos habitaciones del 28 de diciembre al 2 de enero</div><div class="facts"><b>Entrada</b><span>Desde las 16:00</span><b>Salida</b><span>Sábado 2 · 11:00</span>'+(T.ROOMS||[]).map(function(r,i){return '<b>Hab. '+(i+1)+'</b><span>'+r+'</span>';}).join('')+'<b>En el hotel</b><span>≈ 40 USD por noche por habitación, más impuestos. Desayuno bufé 35–40 USD.</span></div><div class="row"><a class="chip" target="_blank" rel="noopener" href="'+gmSearch(40.7632,-73.9818,"Sheraton New York Times Square")+'">Cómo llegar</a><a class="chip" href="tel:+12125811000">Llamar al hotel</a></div></div>';
   h+='<div class="tile w2"><div class="lab">¿Cuánto cuesta?</div><div class="big" style="font-size:28px">'+fmtE(lo)+' – '+fmtE(hi)+'</div><div class="sub">Por persona, sin vuelos ni hotel</div><table class="tbl" style="margin-top:8px">'+rows.map(r=>'<tr><td>'+esc(r[0])+'<small>'+esc(r[1])+'</small></td><td>'+(r[2]===r[3]?fmtE(r[2]):fmtE(r[2])+' – '+fmtE(r[3]))+'</td></tr>').join("")+'</table></div>';
   h+=tixTile();
@@ -393,6 +415,7 @@ function renderViaje(){
   h+='<div class="tile w2 solid"><div class="sub">Horarios y precios consultados en diciembre de 2026; pueden cambiar.</div></div></div>';
   $("#s-viaje").innerHTML=h;
   $("#s-viaje").querySelectorAll("[data-tix]").forEach(b=>b.addEventListener("click",()=>tixSheet(b.dataset.tix)));
+  bindCheckin($("#s-viaje"), renderViaje);
 }
 
 /* ---------- B-Reel: dos cámaras, dos veces al día ---------- */

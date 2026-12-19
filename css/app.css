@@ -535,3 +535,9 @@ nav.bar a{font-size:10.5px;overflow:visible}
 /* swing de bienvenida */
 .swingBtn{margin-left:auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:rgba(255,255,255,.7);display:grid;place-items:center;cursor:pointer;flex:none}
 .swingBtn.on{color:#ffc94d;border-color:rgba(255,201,77,.5);box-shadow:0 0 14px rgba(255,201,77,.25)}
+/* check-in de vuelos */
+.citile .ciRow{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.citile .ciHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cibadge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75)}
+.cibadge.open{background:rgba(255,201,77,.18);color:#ffc94d}
+.cibadge.ok{background:rgba(80,200,120,.18);color:#7fe0a0}
