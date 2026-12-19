@@ -91,7 +91,7 @@ function draw(){
   const qs=all.filter(e=>e.t==="mozart").slice(0,40);
   $("#usage").innerHTML='<div class="chips">'+Object.entries(cnt).map(([t,n])=>'<span>'+esc(t)+': <b>'+n+'</b></span>').join("")+'</div>'+
     '<p class="mut" style="margin:12px 0 4px">Pantallas más abiertas</p><div class="chips">'+Object.entries(tabs).sort((a,b)=>b[1]-a[1]).map(([t,n])=>'<span>'+esc(t)+': '+n+'</span>').join("")+'</div>'+
-    '<p class="mut" style="margin:12px 0 4px">Lo último que le preguntaron a Mozart</p><div class="log"><table>'+(qs.map(e=>'<tr><td class="mut">'+fmt(e.ts)+'</td><td>'+T[e.k]+'</td><td>'+esc(e.d)+'</td></tr>').join("")||'<tr><td class="mut">Nada todavía.</td></tr>')+'</table></div>'+
+    '<p class="mut" style="margin:12px 0 4px">Lo último que le preguntaron a Frankie</p><div class="log"><table>'+(qs.map(e=>'<tr><td class="mut">'+fmt(e.ts)+'</td><td>'+T[e.k]+'</td><td>'+esc(e.d)+'</td></tr>').join("")||'<tr><td class="mut">Nada todavía.</td></tr>')+'</table></div>'+
     '<p class="mut" style="margin:12px 0 4px">Actividad reciente</p><div class="log"><table>'+all.slice(0,80).map(e=>'<tr><td class="mut">'+fmt(e.ts)+'</td><td>'+T[e.k]+'</td><td>'+esc(e.t)+'</td><td class="mut">'+esc(typeof e.d==="object"?JSON.stringify(e.d):e.d)+'</td></tr>').join("")+'</table></div>';
 }
 $("#keyset").onclick=async()=>{ const v=$("#keyin").value.trim(); if(!v) return; await set(R("key"),v); $("#keyin").value=""; $("#keyst").textContent="Llave guardada."; };
