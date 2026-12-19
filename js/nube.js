@@ -7,7 +7,7 @@ import { getAuth, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLi
 import { getDatabase, ref, get, set, update, push, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const cfg = { apiKey:"AIzaSyBJ46GKEF_mO2OCIMpLuaL5EICcTbQmBCc", authDomain:"polaradminhub.firebaseapp.com", databaseURL:"https://polaradminhub-default-rtdb.firebaseio.com", projectId:"polaradminhub", appId:"1:945654038172:web:e3320a02691b3eba5d7759" };
-const ROOT = "nyc", VER = "202612191022";
+const ROOT = "nyc", VER = "202612191040";
 const app = initializeApp(cfg, "nyc"), auth = getAuth(app), db = getDatabase(app);
 const R = p => ref(db, p ? ROOT+"/"+p : ROOT);
 const CONSENT_V = 1;
@@ -43,7 +43,19 @@ function listenVotes(){ onValue(R("shared"), s => { const all=s.val()||{}, out={
 /* ---------- pantallas ---------- */
 const W = () => document.getElementById("welcome");
 function screen(html){ const w=W(); w.hidden=false; w.innerHTML='<div class="nb"><div class="nyhero" aria-hidden="true"></div>'+html+'</div>'; return w; }
-function locked(){ screen('<h1>Nueva York</h1><p>Esta app es privada: solo entran Gustavo, Miriam y Camila.</p><p>Abre el enlace de tu invitación personal para entrar. Si ya entraste antes en este teléfono y ves esta pantalla, pídele a Polar una invitación nueva.</p>'); }
+const STANDALONE = !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
+function locked(){
+  const w=screen('<h1>Nueva York</h1><p>Esta app es privada: solo entran Gustavo, Miriam y Camila.</p>'+
+    '<p><b>¿Ya aceptaste tu invitación?</b> Escribe tu correo y te mandamos un enlace para entrar en este teléfono.</p>'+
+    '<label class="nbf"><span>Tu correo</span><input type="email" id="nbMail" autocomplete="email" inputmode="email" placeholder="tu@correo.com"></label>'+
+    '<button type="button" class="chip pri nbgo" id="nbGo" disabled>Enviarme el enlace</button>'+
+    '<p class="nbsmall">¿Todavía no entras nunca? Abre el enlace de tu invitación personal.</p><p class="nbsmall" id="nbMsg"></p>');
+  const mail=w.querySelector("#nbMail"), go=w.querySelector("#nbGo"), msg=w.querySelector("#nbMsg");
+  mail.oninput=()=>{ go.disabled=!/\S+@\S+\.\S+/.test(mail.value); };
+  go.onclick=async()=>{ go.disabled=true; msg.textContent="Enviando…"; const em=mail.value.trim();
+    try{ await sendSignInLinkToEmail(auth, em, { url: BASE, handleCodeInApp:true }); LS.set("email",em); sentScreen(em, null); }
+    catch(e){ msg.textContent="No se pudo enviar: "+(e.code||e.message)+". Intenta de nuevo."; go.disabled=false; } };
+}
 function consentHtml(){ return '<div class="nbconsent"><b>Qué se guarda y quién lo ve</b><ul>'+
   '<li>Tus votos, sellos del pasaporte y pasos del día. Los ven los tres viajeros y el equipo de Polar.</li>'+
   '<li>Las fotos de tus B-Reels, comprimidas. Las ven los tres viajeros y Polar.</li>'+
@@ -66,11 +78,12 @@ async function inviteFlow(tok){
     }catch(e){ msg.textContent="No se pudo enviar: "+(e.code||e.message)+". Intenta de nuevo."; go.disabled=false; } };
 }
 function sentScreen(em, tok){
-  const w=screen('<h1>Revisa tu correo</h1><p>Te mandamos un enlace a <b>'+esc(em)+'</b>. Ábrelo en este mismo teléfono para entrar.</p>'+
-    '<details class="nbhelp"><summary>¿Abriste la app desde el ícono de inicio?</summary><p>Mantén presionado el enlace del correo, toca <b>Copiar enlace</b> y pégalo aquí:</p><input type="url" id="nbLink" placeholder="Pega el enlace"><button type="button" class="chip pri" id="nbPaste">Entrar</button></details>'+
+  const paste='<p>Mantén presionado el botón del correo, toca <b>Copiar enlace</b> y pégalo aquí:</p><input type="url" id="nbLink" placeholder="Pega el enlace"><button type="button" class="chip pri" id="nbPaste">Entrar</button>';
+  const w=screen('<h1>Revisa tu correo</h1><p>Te mandamos un enlace a <b>'+esc(em)+'</b>.</p>'+
+    (STANDALONE ? '<div class="nbhelp">'+paste+'</div>' : '<p>Ábrelo en este mismo teléfono para entrar.</p><details class="nbhelp"><summary>¿Abriste la app desde el ícono de inicio?</summary>'+paste+'</details>')+
     '<p class="nbsmall">¿No llegó? Revisa la carpeta de spam o <button type="button" class="nblink" id="nbBack">vuelve a enviarlo</button>.</p><p class="nbsmall" id="nbMsg"></p>');
-  w.querySelector("#nbBack").onclick=()=>inviteFlow(tok);
-  w.querySelector("#nbPaste").onclick=()=>finishLink(w.querySelector("#nbLink").value.trim());
+  w.querySelector("#nbBack").onclick=()=> tok ? inviteFlow(tok) : locked();
+  w.querySelector("#nbPaste").onclick=async()=>{ await finishLink(w.querySelector("#nbLink").value.trim()); };
 }
 async function finishLink(link){
   const msg=document.getElementById("nbMsg"); if(!isSignInWithEmailLink(auth, link)){ if(msg) msg.textContent="Ese enlace no es válido."; return false; }
