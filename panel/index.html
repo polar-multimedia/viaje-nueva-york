@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel · Nueva York fin de año</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+:root{--bg:#0a0d16;--card:#131826;--line:rgba(255,255,255,.12);--ink:#f3f4f7;--mut:#aab2bf;--acc:#ffb3d6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 Manrope,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:14px 18px;background:rgba(10,13,22,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;font-weight:800;margin:0;flex:1}
+main{max-width:1100px;margin:0 auto;padding:18px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 12px;font-weight:800}
+button,.btn{font:inherit;font-weight:700;border-radius:999px;border:1px solid var(--line);background:#1d2436;color:var(--ink);padding:9px 16px;cursor:pointer;min-height:40px}
+button.pri{background:var(--acc);color:#2a0f1c;border-color:var(--acc)}button.warn{color:#ffb0b0}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.who{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:14px;background:#0f1320;border:1px solid var(--line)}
+.who b{font-size:17px}.big{font-size:26px;font-weight:800}
+.mut{color:var(--mut)}.ok{color:#7ee2a8}.no{color:#ffb86b}
+.link{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all;background:#0b0f19;border-radius:10px;padding:8px;margin:6px 0}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.gal figure{margin:0}.gal div{aspect-ratio:3/4;border-radius:12px;background:#000 center/cover}.gal figcaption{font-size:12px;color:var(--mut);padding:4px 2px}
+.log{max-height:420px;overflow:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:#1d2436;border-radius:999px;padding:4px 10px;font-size:13px}
+#login{max-width:420px;margin:80px auto;text-align:center}
+</style>
+</head>
+<body>
+<header><h1>Panel Polar · Nueva York fin de año</h1><span id="me" class="mut"></span><button id="out" hidden>Salir</button></header>
+<div id="login" class="card"><h2>Solo equipo Polar</h2><p class="mut">Entra con tu cuenta de Google @polarmultimedia.com.</p><button class="pri" id="in">Entrar con Google</button><p id="lmsg" class="mut"></p></div>
+<main id="app" hidden>
+  <section class="card"><h2>Viajeros</h2><div class="grid4" id="people"></div></section>
+  <section class="card"><h2>Votos</h2><div id="votes"></div></section>
+  <section class="card"><h2>B-Reels</h2><div class="gal" id="gal"></div></section>
+  <section class="card"><h2>Uso de la app</h2><div id="usage"></div></section>
+  <section class="card"><h2>Exportar</h2><button id="exp">Descargar todo (JSON, sin fotos)</button></section>
+  <section class="card"><h2>Llave del contenido</h2><p class="mut" id="keyst">Revisando…</p><input id="keyin" type="password" placeholder="Pega la llave" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b0f19;color:var(--ink);font:inherit"><button id="keyset" style="margin-top:8px">Guardar llave</button></section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const app=initializeApp({ apiKey:"AIzaSyBJ46GKEF_mO2OCIMpLuaL5EICcTbQmBCc", authDomain:"polaradminhub.firebaseapp.com", databaseURL:"https://polaradminhub-default-rtdb.firebaseio.com", projectId:"polaradminhub", appId:"1:945654038172:web:e3320a02691b3eba5d7759" }, "nyc");
+const auth=getAuth(app), db=getDatabase(app), R=p=>ref(db,p?"nyc/"+p:"nyc");
+const T={gus:"Gustavo",miri:"Miriam",cami:"Camila"}, $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=ts=>ts?new Date(ts).toLocaleString("es-MX",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"—";
+const APP=new URL("../",location.href).href;
+$("#in").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>$("#lmsg").textContent=e.code||e.message);
+$("#out").onclick=()=>signOut(auth);
+let D={};
+onAuthStateChanged(auth,u=>{
+  const ok=u&&u.emailVerified&&String(u.email).endsWith("@polarmultimedia.com");
+  $("#login").hidden=!!ok; $("#app").hidden=!ok; $("#out").hidden=!u; $("#me").textContent=u?u.email:"";
+  if(u&&!ok) $("#lmsg").textContent="Esta cuenta no es de Polar.";
+  if(ok) onValue(ref(db,"nyc"),s=>{ D=s.val()||{}; draw(); },e=>$("#lmsg").textContent=e.message);
+});
+function inviteFor(k){ return Object.entries(D.invites||{}).find(([t,v])=>v&&v.who===k); }
+async function newInvite(k){ const old=inviteFor(k); const tok=crypto.getRandomValues(new Uint32Array(4)).reduce((a,n)=>a+n.toString(36),"");
+  const upd={}; if(old) upd["invites/"+old[0]]=null; upd["invites/"+tok]={who:k,ts:Date.now()}; await update(R(""),upd); }
+async function revoke(k){ if(!confirm("¿Quitarle el acceso a "+T[k]+"? Sus datos se conservan; tendrá que usar una invitación nueva.")) return;
+  const uid=(D.claims||{})[k], upd={["claims/"+k]:null}; if(uid) upd["members/"+uid]=null; const inv=inviteFor(k); if(inv) upd["invites/"+inv[0]]=null; await update(R(""),upd); }
+function draw(){
+  const S=D.shared||{}, M=D.members||{}, C=D.claims||{}, E=D.events||{};
+  $("#people").innerHTML=Object.keys(T).map(k=>{ const uid=C[k], m=uid&&M[uid], s=S[k]||{}, inv=inviteFor(k);
+    const steps=Object.values(s.walk||{}).reduce((a,w)=>a+(w.manual||Math.round((w.km||0)*1312)),0), br=Object.values(s.brmeta||{});
+    return '<div class="who"><b>'+T[k]+'</b>'+(m?'<span class="ok">Conectado · '+esc(m.email)+'</span><span class="mut">Aceptó el aviso: '+fmt(m.consent&&m.consent.ts)+'</span>':'<span class="no">Sin conectar</span>')+
+      '<span>Sellos: <b>'+Object.keys(s.got||{}).length+'</b> · B-Reels: <b>'+br.length+'</b> ('+br.filter(x=>x.onTime).length+' a tiempo)</span><span>Pasos acumulados: <b>'+steps.toLocaleString("es-MX")+'</b></span>'+
+      '<span class="mut">Eventos registrados: '+Object.keys(E[k]||{}).length+'</span>'+
+      (inv&&!m?'<div class="link">'+esc(APP+"?inv="+inv[0])+'</div><button data-copy="'+esc(APP+"?inv="+inv[0])+'">Copiar enlace</button>':'')+
+      (!m?'<button class="pri" data-new="'+k+'">'+(inv?'Nueva invitación':'Crear invitación')+'</button>':'<button class="warn" data-rev="'+k+'">Quitar acceso</button>')+'</div>'; }).join("");
+  document.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>newInvite(b.dataset.new));
+  document.querySelectorAll("[data-rev]").forEach(b=>b.onclick=()=>revoke(b.dataset.rev));
+  document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{ navigator.clipboard.writeText(b.dataset.copy); b.textContent="Copiado"; });
+  $("#keyst").textContent=D.key?"La llave está guardada. Los viajeros pueden abrir el viaje.":"Falta guardar la llave: sin ella nadie puede abrir el viaje.";
+  // votos
+  const polls={}; for(const [k,s] of Object.entries(S)) for(const [p,v] of Object.entries(s.votes||{})) (polls[p]=polls[p]||{})[k]=v;
+  $("#votes").innerHTML=Object.keys(polls).length?'<table><tr><th>Votación</th>'+Object.values(T).map(n=>'<th>'+n+'</th>').join("")+'</tr>'+Object.entries(polls).map(([p,v])=>'<tr><td>'+esc(p)+'</td>'+Object.keys(T).map(k=>'<td>'+esc([].concat(v[k]||[]).join(", ")||"—")+'</td>').join("")+'</tr>').join("")+'</table>':'<p class="mut">Aún no hay votos.</p>';
+  // fotos
+  const items=[]; for(const [k,s] of Object.entries(S)) for(const [id,m] of Object.entries(s.brmeta||{})) items.push({k,id,m}); items.sort((a,b)=>(b.m.ts||0)-(a.m.ts||0));
+  const g=$("#gal"); g.innerHTML=items.length?"":'<p class="mut">Aún no hay B-Reels.</p>';
+  for(const it of items){ const f=document.createElement("figure"); f.innerHTML='<div></div><figcaption>'+T[it.k]+' · '+esc(it.id)+' · '+fmt(it.m.ts)+(it.m.onTime?' · a tiempo':'')+'</figcaption>'; g.appendChild(f);
+    get(R("photos/"+it.k+"/"+it.id)).then(s=>{ if(s.exists()) f.firstChild.style.backgroundImage='url("'+s.val().d+'")'; }); }
+  // uso
+  const all=[]; for(const [k,ev] of Object.entries(E)) for(const e of Object.values(ev||{})) all.push(Object.assign({k},e)); all.sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const cnt={}; all.forEach(e=>{ cnt[e.t]=(cnt[e.t]||0)+1; }); const tabs={}; all.filter(e=>e.t==="pantalla").forEach(e=>tabs[e.d]=(tabs[e.d]||0)+1);
+  const qs=all.filter(e=>e.t==="mozart").slice(0,40);
+  $("#usage").innerHTML='<div class="chips">'+Object.entries(cnt).map(([t,n])=>'<span>'+esc(t)+': <b>'+n+'</b></span>').join("")+'</div>'+
+    '<p class="mut" style="margin:12px 0 4px">Pantallas más abiertas</p><div class="chips">'+Object.entries(tabs).sort((a,b)=>b[1]-a[1]).map(([t,n])=>'<span>'+esc(t)+': '+n+'</span>').join("")+'</div>'+
+    '<p class="mut" style="margin:12px 0 4px">Lo último que le preguntaron a Mozart</p><div class="log"><table>'+(qs.map(e=>'<tr><td class="mut">'+fmt(e.ts)+'</td><td>'+T[e.k]+'</td><td>'+esc(e.d)+'</td></tr>').join("")||'<tr><td class="mut">Nada todavía.</td></tr>')+'</table></div>'+
+    '<p class="mut" style="margin:12px 0 4px">Actividad reciente</p><div class="log"><table>'+all.slice(0,80).map(e=>'<tr><td class="mut">'+fmt(e.ts)+'</td><td>'+T[e.k]+'</td><td>'+esc(e.t)+'</td><td class="mut">'+esc(typeof e.d==="object"?JSON.stringify(e.d):e.d)+'</td></tr>').join("")+'</table></div>';
+}
+$("#keyset").onclick=async()=>{ const v=$("#keyin").value.trim(); if(!v) return; await set(R("key"),v); $("#keyin").value=""; $("#keyst").textContent="Llave guardada."; };
+$("#exp").onclick=()=>{ const c=JSON.parse(JSON.stringify(D)); delete c.photos; delete c.key; const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(c,null,2)],{type:"application/json"})); a.download="nuevayork-datos-"+new Date().toISOString().slice(0,10)+".json"; a.click(); };
+</script>
+</body>
+</html>
