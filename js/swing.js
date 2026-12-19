@@ -1,6 +1,6 @@
 /* Swing de bienvenida: suena suave una vez al abrir la app (al primer toque), con botón para silenciar. */
 (function(){
-  var KEY="ny27.swingOff", VOL=0.28, a=new Audio("audio/swing.mp3?v=202612191044"), played=false, fadeT=null;
+  var KEY="ny27.swingOff", VOL=0.28, a=new Audio("audio/swing.mp3?v=20261219104419"), played=false, fadeT=null;
   a.preload="auto"; a.volume=VOL;
   function off(){ try{ return localStorage.getItem(KEY)==="1"; }catch(e){ return false; } }
   function setOff(v){ try{ localStorage.setItem(KEY, v?"1":"0"); }catch(e){} }
