@@ -247,7 +247,7 @@ function renderPlan(){
   const S=selSet(), stops=dayStops(d), dc=dayCost(d), cityHex=CITYHEX[d.city];
   let h='<div class="days" role="group" aria-label="Días">'+DAYS.map(x=>'<button type="button" class="dp" data-d="'+x.d+'" aria-pressed="'+(x.d===curDay)+'"><span>'+x.w+'</span><b>'+dNum(x.d)+'</b><div class="fl">'+(x.flags||[]).map(c=>flag(c,21,14)).join("")+'</div></button>').join("")+'</div>';
   h+='<div class="grid">';
-  h+='<div class="tile w2 hero'+(d.stops.some(x=>x.show)?' marquee':'')+'"><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div><h1>'+esc(d.title)+'</h1></div>';
+  if(d.stops.some(x=>x.show)){ h+='<div class="tile w2 hero marquee"><div class="mq"><img src="img/marquee.webp" alt=""><div class="mqt"><span>'+esc(d.title)+'</span></div></div><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div></div>'; } else h+='<div class="tile w2 hero"><div class="meta">'+(d.flags||[]).map(c=>flag(c,33,22)).join("")+'<span class="ctag" style="background:'+cityHex+'">'+esc(d.cityName)+'</span><span>'+d.w+' '+dLabel(d.d)+'</span></div><h1>'+esc(d.title)+'</h1></div>';
   h+=checkinTile(true);
   h+=wxWidget(d);
   h+='<div class="tile w2">'+countdown()+'</div>';
