@@ -261,7 +261,7 @@ function renderPlan(){
   h+='</div>';
   const el=$("#s-plan"); el.innerHTML=h; brBind(el); bindWxWidget(el,d);
   el.querySelectorAll(".dp").forEach(b=>b.addEventListener("click",()=>{ curDay=+b.dataset.d; renderPlan(); }));
-  el.querySelectorAll(".wb").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.k; let S2=new Set(selSet()); if(k==="*") S2=S2.size===4&&me?new Set([me]):new Set(ALLK); else if(S2.has(k)){ if(S2.size>1) S2.delete(k); } else S2.add(k); sel=S2; renderPlan(); }));
+  el.querySelectorAll(".wb").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.k; let S2=new Set(selSet()); if(k==="*") S2=S2.size===ALLK.length&&me?new Set([me]):new Set(ALLK); else if(S2.has(k)){ if(S2.size>1) S2.delete(k); } else S2.add(k); sel=S2; renderPlan(); }));
   el.querySelectorAll("[data-stamp]").forEach(b=>b.addEventListener("click",e=>{ e.preventDefault(); stampSheet(b.dataset.stamp); }));
   el.querySelectorAll("[data-tix]").forEach(b=>b.addEventListener("click",e=>{ e.preventDefault(); tixSheet(b.dataset.tix); }));
   bindActs(el);
