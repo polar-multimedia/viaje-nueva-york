@@ -8,7 +8,7 @@ import { getAuth, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLi
 import { getDatabase, ref, get, set, update, push, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const cfg = { apiKey:"AIzaSyBJ46GKEF_mO2OCIMpLuaL5EICcTbQmBCc", authDomain:"polaradminhub.firebaseapp.com", databaseURL:"https://polaradminhub-default-rtdb.firebaseio.com", projectId:"polaradminhub", appId:"1:945654038172:web:e3320a02691b3eba5d7759" };
-const ROOT = "nyc", VER = "20261219114257";
+const ROOT = "nyc", VER = "20261219114438";
 const app = initializeApp(cfg, "nyc"), auth = getAuth(app), db = getDatabase(app);
 const R = p => ref(db, p ? ROOT+"/"+p : ROOT);
 const CONSENT_V = 1;

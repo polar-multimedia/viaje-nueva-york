@@ -66,9 +66,9 @@ async function revoke(k){ if(!confirm("¿Quitarle el acceso a "+T[k]+"? Sus dato
   const uid=(D.claims||{})[k], upd={["claims/"+k]:null}; if(uid) upd["members/"+uid]=null; const inv=inviteFor(k); if(inv) upd["invites/"+inv[0]]=null; await update(R(""),upd); }
 function draw(){
   const S=D.shared||{}, M=D.members||{}, C=D.claims||{}, E=D.events||{};
-  $("#people").innerHTML=Object.keys(T).map(k=>{ const uid=C[k], m=uid&&M[uid], s=S[k]||{}, inv=inviteFor(k);
+  $("#people").innerHTML=Object.keys(T).map(k=>{ const uid=C[k], m=(uid&&M[uid])||Object.values(M).find(x=>x&&x.who===k), s=S[k]||{}, inv=inviteFor(k);
     const steps=Object.values(s.walk||{}).reduce((a,w)=>a+(w.manual||Math.round((w.km||0)*1312)),0), br=Object.values(s.brmeta||{});
-    return '<div class="who"><b>'+T[k]+'</b>'+(m?'<span class="ok">Conectado · '+esc(m.email)+'</span><span class="mut">Aceptó el aviso: '+fmt(m.consent&&m.consent.ts)+'</span>':'<span class="no">Sin conectar</span>')+
+    return '<div class="who"><b>'+T[k]+'</b>'+(m?'<span class="ok">Conectado · '+(m.anon?'con su liga':esc(m.email))+'</span><span class="mut">'+(m.anon?'Desde: '+fmt(m.since):'Aceptó el aviso: '+fmt(m.consent&&m.consent.ts))+'</span>':'<span class="no">Sin conectar</span>')+
       '<span>Sellos: <b>'+Object.keys(s.got||{}).length+'</b> · B-Reels: <b>'+br.length+'</b> ('+br.filter(x=>x.onTime).length+' a tiempo)</span><span>Pasos acumulados: <b>'+steps.toLocaleString("es-MX")+'</b></span>'+
       '<span class="mut">Eventos registrados: '+Object.keys(E[k]||{}).length+'</span>'+
       (inv&&!m?'<div class="link">'+esc(APP+"?inv="+inv[0])+'</div><button data-copy="'+esc(APP+"?inv="+inv[0])+'">Copiar enlace</button>':'')+
